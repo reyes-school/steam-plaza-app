@@ -11,6 +11,10 @@ if (native.isApp && C) {
   try { P.StatusBar?.setStyle({ style: "LIGHT" }); if (platform === "android") { P.StatusBar?.setOverlaysWebView({ overlay: false }); P.StatusBar?.setBackgroundColor({ color: "#F5F8F6" }); } } catch {}
   // keyboard: resize the web view instead of zooming/panning
   try { P.Keyboard?.setResizeMode?.({ mode: "native" }); P.Keyboard?.setAccessoryBarVisible?.({ isVisible: true }); } catch {}
+  // keyboard shown/hidden: compact the login screen and keep its button in view (see common.js)
+  P.Keyboard?.addListener?.("keyboardWillShow", () => document.documentElement.classList.add("kb-open"));
+  P.Keyboard?.addListener?.("keyboardDidShow", () => document.dispatchEvent(new Event("sp:kb")));
+  P.Keyboard?.addListener?.("keyboardWillHide", () => document.documentElement.classList.remove("kb-open"));
   // hide the splash once the first screen is drawn
   setTimeout(() => { try { P.SplashScreen?.hide(); } catch {} }, 350);
 

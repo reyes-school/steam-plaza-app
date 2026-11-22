@@ -5,6 +5,7 @@ import {
   esc, ic, badge, cardHead, empty, field, fv, fill, ava, linkTo, tile, greeting, fmtDay, fmtDate, fmtWhen, fmtMonth, fmtNum, fmtSum, fmtMln, fmtPhone, sName,
   today, curMonth, addDays, monthShift, ROLE_L, STAFF, FINANCE, SECTION_L, branches, branchName, myScope, fq, scopeBar, user, role, loadMe, settings, periodTimes, hm,
 } from "./core.js";
+import { t as tr } from "./i18n.js";
 
 /* ================= overview (bosh admin and general manager) ================= */
 const monthsBack = (n) => Array.from({ length: n }, (_, i) => monthShift(curMonth(), -i));
@@ -56,7 +57,7 @@ VIEWS["owner:home"] = {
     if (c) S.me.badges = { unlocks: c.unlocks };
     const alerts = c ? `${c.unlocks ? `<button type="button" class="doc-row" style="border:0;background:var(--warn-soft);color:var(--warn);text-align:left" data-a="go" data-r="unlocks">${ic("key", 18)}<b class="grow">${c.unlocks} ta o‘qituvchi tahrirlash uchun ruxsat so‘ramoqda</b>${ic("chevron", 16)}</button>` : ""}
       ${c.absences ? `<button type="button" class="doc-row" style="border:0;background:var(--info-soft);color:var(--info);text-align:left" data-a="go" data-r="absences">${ic("bell", 18)}<b class="grow">Bugun ${c.absences} ta o‘quvchi kelmasligi haqida ota-onalar xabar bergan</b>${ic("chevron", 16)}</button>` : ""}` : "";
-    return head + alerts + overviewBody(O, { finance: role() === "owner" || FINANCE.includes(role()) }) + (role() === "owner" && !O.total.students ? `<section class="card" style="background:var(--gold-soft);border-color:var(--gold)"><h2>Boshlash</h2><span class="small">Avval <b>Filiallar</b>ni tekshiring, keyin <b>Sinflar va jadval</b>da har bir filial uchun maktab sinflari va bog‘cha guruhlarini qo‘shing, so‘ng o‘qituvchilar va o‘quvchilarni.</span></section>` : "");
+    return head + alerts + overviewBody(O, { finance: role() === "owner" || FINANCE.includes(role()) }) + (role() === "owner" && !O.total.students ? `<section class="card" style="background:var(--gold-soft);border-color:var(--gold)"><h2>Boshlash</h2><span class="small">${tr("Avval <b>Filiallar</b>ni tekshiring, keyin <b>Sinflar va jadval</b>da har bir filial uchun maktab sinflari va bog‘cha guruhlarini qo‘shing, so‘ng o‘qituvchilar va o‘quvchilarni.")}</span></section>` : "");
   },
 };
 ACTIONS["change:ovMonth"] = (el) => { S.ui.ovMonth = el.value; };
@@ -92,7 +93,7 @@ VIEWS["owner:branches"] = {
       <span class="small muted">${esc(b.address || "Manzil kiritilmagan")}${b.phone ? " · " + esc(b.phone) : ""}</span>
       <div class="row wrap" style="gap:10px"><div class="stat" style="background:var(--accent-soft)"><span class="small muted">Maktab o‘quvchilari</span><span class="v">${b.school_students}</span></div><div class="stat" style="background:var(--gold-soft)"><span class="small muted">Bog‘cha bolalari</span><span class="v">${b.kg_students}</span></div></div>
       <span class="xs muted">${b.classes} ta sinf va guruh</span></section>`).join("")}</div>
-      <section class="card" style="background:var(--surface-2)"><span class="small">Har bir filialda <b>maktab</b> va <b>bog‘cha</b> bo‘limi bor. Sinf yoki guruh qo‘shganda filial va bo‘limni tanlaysiz — o‘quvchilar, to‘lovlar va hisobotlar shu bo‘yicha ajraladi. Buxgalter va filial menejeriga “Foydalanuvchilar” bo‘limida filial biriktiring: ular faqat o‘z filialini ko‘radi.</span></section>`;
+      <section class="card" style="background:var(--surface-2)"><span class="small">${tr("Har bir filialda <b>maktab</b> va <b>bog‘cha</b> bo‘limi bor. Sinf yoki guruh qo‘shganda filial va bo‘limni tanlaysiz — o‘quvchilar, to‘lovlar va hisobotlar shu bo‘yicha ajraladi. Buxgalter va filial menejeriga “Foydalanuvchilar” bo‘limida filial biriktiring: ular faqat o‘z filialini ko‘radi.")}</span></section>`;
   },
 };
 MODALS["branch-edit"] = (m) => {

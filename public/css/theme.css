@@ -263,6 +263,23 @@ select.input { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://ww
   .demo-box { width: 560px; }
 }
 
+/* login v9.1: the form is a centred card on every screen (phone, tablet, desktop)
+   and stays above the on-screen keyboard (html.kb-open is set by js while it is shown) */
+.login.ios { justify-content: center; align-items: center; padding: calc(env(safe-area-inset-top) + 56px) 16px calc(env(safe-area-inset-bottom) + 24px); }
+.login-top { flex: 0 0 auto; padding: 0 0 22px; gap: 10px; }
+.login-top .plane { width: 170px; }
+.login-sheet { width: 100%; max-width: 440px; border-radius: 26px; padding: 24px 20px 22px; box-shadow: 0 24px 60px rgba(0, 0, 0, .25); }
+.demo-box { width: 100%; max-width: 560px; }
+.login.ios > .lang-seg.on-dark { position: absolute; top: calc(env(safe-area-inset-top) + 12px); right: 14px; }
+.kb-open .login.ios { justify-content: flex-start; padding-top: calc(env(safe-area-inset-top) + 16px); padding-bottom: 16px; }
+.kb-open .login-top { flex-direction: row; padding-bottom: 14px; gap: 12px; }
+.kb-open .login-top .plane, .kb-open .login-top p, .kb-open .lang-seg.on-dark { display: none; }
+.kb-open .login-top .app-icon { width: 52px; height: 52px; border-radius: 15px; }
+.kb-open .login-top .app-icon img { width: 42px; }
+.kb-open .login-top h1 { font-size: 22px; }
+.kb-open .login-sheet { padding-top: 18px; gap: 12px; }
+.kb-open .login-sheet h2 { display: none; }
+
 /* =================== MOTION =================== */
 /* hover only on devices that really hover */
 @media (hover: hover) and (pointer: fine) {

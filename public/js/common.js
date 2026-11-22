@@ -16,8 +16,8 @@ VIEWS["*:login"] = {
   title: "Kirish",
   render() {
     const sch = settings().school || {};
-    return `<div class="login ios">
-      <div class="login-top">${langSwitch("on-dark")}<div class="app-icon"><img src="/logo-mark.png" alt=""></div><h1>${esc(sch.name || "Steam Plaza")}</h1><p>Innovatsion ta’lim — yorqin kelajak uchun</p>${PLANE}</div>
+    return `<div class="login ios">${langSwitch("on-dark")}
+      <div class="login-top"><div class="app-icon"><img src="/logo-mark.png" alt=""></div><h1>${esc(sch.name || "Steam Plaza")}</h1><p>Innovatsion ta’lim — yorqin kelajak uchun</p>${PLANE}</div>
       <form class="login-sheet" data-submit="login">
         <h2>Kirish</h2>
         <div class="group">
@@ -32,6 +32,23 @@ VIEWS["*:login"] = {
     </div>`;
   },
 };
+/* On-screen keyboard: compact the login screen (html.kb-open) and keep the "Kirish" button visible above it.
+   Apps get exact events from the Capacitor Keyboard plugin (native.js); browsers use visualViewport. */
+function keepLoginBtn() {
+  setTimeout(() => {
+    const b = document.querySelector('.login-sheet button[type="submit"]');
+    if (b && document.activeElement?.closest?.(".login-sheet")) b.scrollIntoView({ block: "end", behavior: "smooth" });
+  }, 150);
+}
+document.addEventListener("focusin", (e) => { if (e.target.closest?.(".login-sheet")) keepLoginBtn(); });
+document.addEventListener("sp:kb", keepLoginBtn);
+if (typeof window !== "undefined" && window.visualViewport && !window.Capacitor?.isNativePlatform?.()) {
+  visualViewport.addEventListener("resize", () => {
+    const on = window.innerHeight - visualViewport.height > 120;
+    document.documentElement.classList.toggle("kb-open", on);
+    if (on) keepLoginBtn();
+  });
+}
 /* Demo logins: shown only when the server says demo mode is on (never in production unless ALLOW_DEMO=1). */
 let demoInfo = null;
 function demoBox() {
