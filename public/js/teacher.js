@@ -2,11 +2,12 @@
 import {
   S, VIEWS, ACTIONS, SUBMITS, MODALS, NAV, render, go, api, post, patch, put, run, busy, data, pending, invalidate, toast, openModal, closeModal, modalHead,
   esc, ic, badge, seg, cardHead, empty, bar, field, fv, fill, starsHtml, rankMark, avgColor, ava, fileBox, fileLinks, linkTo,
-  fmtDay, fmtDate, fmtWhen, fmtMonth, fmtAvg, hm, sName, today, curMonth, wdOf, WD, user, settings, periodTimes, tzNow, celebrateOnce, CUP, confetti, greeting, tile,
+  fmtDay, fmtDate, fmtWhen, fmtMonth, fmtAvg, hm, sName, today, curMonth, wdOf, WD, user, settings, periodTimes, tzNow, celebrateOnce, CUP, confetti, greeting, tile, can, pdfBtn,
 } from "./core.js";
 import { reviewItem, postCard } from "./common.js";
 
-NAV.teacher = [["today", "Bugun", "home"], ["schedule", "Jadval", "calendar"], ["classes", "Sinflarim", "users"], ["ratings", "Reyting", "trophy"], ["openlessons", "Ochiq darslar", "megaphone"], ["absences", "Kelmaslik xabarlari", "bell"], ["reviews", "Fikrlar va baholar", "star"], ["news", "Yangiliklar", "news"]];
+const leadsKg = () => can("kg") && (S.me?.classes || []).some((c) => c.section === "kindergarten" && (S.me.myClasses || []).includes(c.id));
+NAV.teacher = [["today", "Bugun", "home"], ["schedule", "Jadval", "calendar"], ["plans", "Dars rejalari", "list", "plans"], ["classes", "Sinflarim", "users"], ["kg", "Bog‘cha davomati", "baby", leadsKg], ["ratings", "Reyting", "trophy"], ["openlessons", "Ochiq darslar", "megaphone", "openlessons"], ["absences", "Kelmaslik xabarlari", "bell"], ["reviews", "Fikrlar va baholar", "star"], ["news", "Yangiliklar", "news"]];
 
 const slotOf = (p) => periodTimes(settings().bell).find((x) => x.period === p);
 function timing(date, period) {
@@ -69,21 +70,36 @@ function todayBody() {
       const t = timing(l.date, l.period), st = l.status;
       const label = st === "ended" ? badge("Yakunlandi", "green") : st === "started" ? badge("Ketmoqda", "gold") : t?.state === "after" ? badge("O‘tkazilmadi", "red") : t?.state === "now" ? badge("Hozir", "gold") : "";
       const btn = l.lesson_id && st !== "planned" ? `<button type="button" class="btn sec sm" data-a="go" data-r="lesson-${l.lesson_id}">${st === "ended" ? "Ko‘rish" : "Davom ettirish"}</button>` : t && t.state !== "future" && (t.state === "now" || t.state === "after" || (t.state === "before" && t.mins <= 15)) ? `<button type="button" class="btn sm" data-a="lesson-start" data-c="${l.class_id}" data-p="${l.period}">Boshlash</button>` : "";
-      return `<div class="row"><div class="time"><b>${l.period}</b><br>${t ? hm(t.t.start) : ""}</div><div class="col grow"><b>${esc(l.class_name)} · ${esc(l.subject)}</b><span class="small muted">${esc(l.topic || "Mavzu kiritilmagan")}</span>${label ? `<span>${label}</span>` : ""}</div>${btn}</div>`;
+      return `<div class="row"><div class="time"><b>${l.period}</b><br>${t ? hm(t.t.start) : ""}</div><div class="col grow"><b>${esc(l.class_name)} · ${esc(l.subject)}</b><span class="small muted">${l.topic ? esc(l.topic) : l.plan_topic ? `${ic("list", 12)} Reja: ${esc(l.plan_topic)}` : "Mavzu kiritilmagan"}</span>${label ? `<span>${label}</span>` : ""}</div>${btn}</div>`;
     }).join("")}</div></section>`;
   }
 }
-ACTIONS["lesson-start"] = (el) => { S.f.ltopic = ""; openModal({ type: "lesson-start", id: Number(el.dataset.c), extra: el.dataset.p }); };
+ACTIONS["lesson-start"] = (el) => { S.f.ltopic = ""; S.ui.lsMode = "new"; S.ui.lsFilled = null; openModal({ type: "lesson-start", id: Number(el.dataset.c), extra: el.dataset.p }); };
 MODALS["lesson-start"] = (m) => {
   const c = S.me.classes.find((x) => x.id === m.id);
+  const path = `/plans/slot?class_id=${m.id}&period=${m.extra}&date=${today()}`;
+  const P = data(path);
+  const mode = S.ui.lsMode || "new";
+  if (P && S.ui.lsFilled !== path + mode) {
+    S.f.ltopic = mode === "repeat" ? `Takrorlash: ${P.last?.topic || P.plan?.topic || ""}`.trim() : P.plan?.topic || S.f.ltopic || "";
+    S.ui.lsFilled = path + mode;
+  }
+  const plan = P?.plan;
   return `${modalHead("Darsni boshlash", `${esc(c?.name || "")} · ${m.extra}-soat`)}
+    ${P === undefined ? `<div class="row" style="padding:6px"><span class="spin"></span><span class="muted small">Dars rejasi tekshirilmoqda…</span></div>` : plan ? `<div class="doc-row" style="background:var(--accent-soft);align-items:flex-start">${ic("list", 18)}<div class="col grow"><span class="xs muted">Dars rejasi bo‘yicha bugungi mavzu${P.left > 1 ? ` · rejada yana ${P.left - 1} ta mavzu` : ""}</span><b>${esc(plan.topic)}</b>${P.last ? `<span class="xs muted">Oldingi dars: ${esc(P.last.topic)}</span>` : ""}</div></div>
+      ${seg("lsMode", mode, [["new", "Yangi dars"], ["repeat", "Takrorlash"]])}
+      <span class="xs muted">${mode === "new" ? "Reja davom etadi: keyingi darsda navbatdagi mavzu chiqadi." : "Bugungi mavzu va undan keyingilar sanasi keyingi darslarga suriladi."}</span>` : `<span class="xs muted">${ic("list", 13)} Bu sinf va fan uchun dars rejasi kiritilmagan. ${can("plans") ? `<button type="button" class="linkbtn xs" data-a="go" data-r="plans">Dars rejalari →</button>` : ""}</span>`}
     <form class="stack" style="gap:12px" data-submit="lesson-start" data-c="${m.id}" data-p="${m.extra}">
       ${field("ltopic", "Bugungi dars mavzusi", { required: true, ph: "Masalan, Kasrlarni qo‘shish" })}
       <span class="xs muted">Mavzu ota-onalarga ko‘rinadi va baholar statistikasi mavzular bo‘yicha shu asosda hisoblanadi.</span>
       <button type="submit" class="btn" ${busy("ls") ? "disabled" : ""}>${ic("play", 16)} Boshlash</button></form>`;
 };
+ACTIONS["set:lsMode"] = () => { S.ui.lsFilled = null; };
 SUBMITS["lesson-start"] = async (form) => {
-  const r = await run("ls", () => post("/lessons/start", { date: today(), class_id: Number(form.dataset.c), period: Number(form.dataset.p), topic: fv("ltopic") }), { invalidate: ["/lessons"] });
+  const P = data(`/plans/slot?class_id=${form.dataset.c}&period=${form.dataset.p}&date=${today()}`);
+  const body = { date: today(), class_id: Number(form.dataset.c), period: Number(form.dataset.p), topic: fv("ltopic") };
+  if (P?.plan) { body.plan_id = P.plan.id; body.mode = S.ui.lsMode || "new"; }
+  const r = await run("ls", () => post("/lessons/start", body), { invalidate: ["/lessons", "/plans"] });
   closeModal(); go("lesson-" + r.id);
 };
 
@@ -114,8 +130,12 @@ VIEWS["teacher:lesson"] = {
           <div class="tog" role="group" aria-label="Davomat">${ATT.map(([v, l, c]) => `<button type="button" class="${c}" data-a="mark" data-l="${L.id}" data-s="${s.id}" data-k="attendance" data-v="${v}" aria-pressed="${s.attendance === v}" ${editable ? "" : "disabled"}>${l}</button>`).join("")}</div>
           <div class="tog" role="group" aria-label="Baho">${[2, 3, 4, 5].map((g) => `<button type="button" class="g" data-a="mark" data-l="${L.id}" data-s="${s.id}" data-k="grade" data-v="${g}" aria-pressed="${s.grade === g}" ${editable && s.attendance !== "absent" ? "" : "disabled"}>${g}</button>`).join("")}</div></div>`).join("") || empty("Sinfda o‘quvchilar yo‘q")}</div>`;
     } else if (tab === "check") {
+      const hg = L.hwGrades || {};
       body = L.prev ? `<div class="doc-row" style="background:var(--info-soft);align-items:flex-start">${ic("book", 18)}<div class="col grow"><span class="xs muted">${fmtDay(L.prev.date)} darsida berilgan vazifa · ${esc(L.prev.topic || "")}</span><b>${esc(L.prev.homework)}</b>${fileLinks(L.prev.hw_files)}</div></div>
-        <div class="list">${L.students.map((s) => { const v = L.checks[s.id]; return `<div class="mark-row"><div class="row grow" style="min-width:160px">${ava(s, 36)}<b class="small">${esc(sName(s))}</b></div><div class="tog" role="group" aria-label="Uy vazifasi"><button type="button" class="p" data-a="mark" data-l="${L.id}" data-s="${s.id}" data-k="hw_done" data-v="1" aria-pressed="${v === true}" ${editable ? "" : "disabled"}>Bajardi</button><button type="button" class="a" data-a="mark" data-l="${L.id}" data-s="${s.id}" data-k="hw_done" data-v="0" aria-pressed="${v === false}" ${editable ? "" : "disabled"}>Bajarmadi</button></div></div>`; }).join("")}</div>` : empty("Oldingi darsda bu fandan uyga vazifa berilmagan");
+        <div class="row wrap between"><span class="small muted">${Object.values(L.checks).filter((x) => x === true).length} ta bajardi · ${Object.values(L.checks).filter((x) => x === false).length} ta bajarmadi · ${Object.keys(hg).length} ta baho</span>${editable ? `<button type="button" class="btn sec sm" data-a="all-done" data-v="${L.id}">${ic("check", 15)} Hammasi bajardi</button>` : ""}</div>
+        <div class="list">${L.students.map((s) => { const v = L.checks[s.id]; return `<div class="mark-row"><div class="row grow" style="min-width:160px">${ava(s, 36)}<b class="small">${esc(sName(s))}</b></div><div class="tog" role="group" aria-label="Uy vazifasi"><button type="button" class="p" data-a="mark" data-l="${L.id}" data-s="${s.id}" data-k="hw_done" data-v="1" aria-pressed="${v === true}" ${editable ? "" : "disabled"}>Bajardi</button><button type="button" class="a" data-a="mark" data-l="${L.id}" data-s="${s.id}" data-k="hw_done" data-v="0" aria-pressed="${v === false}" ${editable ? "" : "disabled"}>Bajarmadi</button></div>
+          <div class="tog" role="group" aria-label="Uy vazifasi bahosi">${[2, 3, 4, 5].map((g) => `<button type="button" class="g" data-a="mark" data-l="${L.id}" data-s="${s.id}" data-k="hw_grade" data-v="${g}" aria-pressed="${hg[s.id] === g}" ${editable && v !== false ? "" : "disabled"}>${g}</button>`).join("")}</div></div>`; }).join("")}</div>
+        <span class="xs muted">Uy vazifasi bahosi ota-onaga “Uy vazifalari” bo‘limida ko‘rinadi. Baho qo‘yilsa, vazifa “bajardi” deb belgilanadi.</span>` : empty("Oldingi darsda bu fandan uyga vazifa berilmagan");
     } else {
       if (S.ui.hwFilled !== L.id) { S.f.lhw = L.homework || ""; S.files.hw = [...(L.hw_files || [])]; S.ui.hwFilled = L.id; }
       const ok = fv("lhw").trim().length >= 3;
@@ -136,7 +156,8 @@ ACTIONS.mark = async (el) => {
   let value;
   if (k === "attendance") { value = s.attendance === el.dataset.v ? null : el.dataset.v; s.attendance = value; if (value === "absent") s.grade = null; }
   else if (k === "grade") { value = s.grade === Number(el.dataset.v) ? null : Number(el.dataset.v); s.grade = value; if (value && !s.attendance) s.attendance = "present"; }
-  else { const want = el.dataset.v === "1"; value = L.checks[sid] === want ? null : want; if (value === null) delete L.checks[sid]; else L.checks[sid] = value; }
+  else if (k === "hw_grade") { L.hwGrades = L.hwGrades || {}; value = L.hwGrades[sid] === Number(el.dataset.v) ? null : Number(el.dataset.v); if (value) { L.hwGrades[sid] = value; L.checks[sid] = true; } else delete L.hwGrades[sid]; }
+  else { const want = el.dataset.v === "1"; value = L.checks[sid] === want ? null : want; if (value === null) delete L.checks[sid]; else L.checks[sid] = value; if (value !== true && L.hwGrades) delete L.hwGrades[sid]; }
   render();
   try {
     const body = { student_id: sid, [k]: value };
@@ -145,9 +166,24 @@ ACTIONS.mark = async (el) => {
     await put(`/lessons/${lid}/marks`, body);
   } catch (e) { toast(e.message); invalidate("/lessons/" + lid); }
 };
+/** One request for the whole class; the screen changes at once (no waiting for the server). */
 ACTIONS["all-present"] = async (el) => {
   const L = data("/lessons/" + el.dataset.v); if (!L) return;
-  await run("ap", async () => { for (const s of L.students.filter((x) => !x.attendance)) { s.attendance = "present"; await put(`/lessons/${L.id}/marks`, { student_id: s.id, attendance: "present" }); } }, { ok: "Hammasi “keldi” deb belgilandi" });
+  const todo = L.students.filter((x) => !x.attendance && !x.excused);
+  if (!todo.length) return toast("Hamma o‘quvchi allaqachon belgilangan");
+  for (const s of todo) s.attendance = "present";
+  render(); toast("Hammasi “keldi” deb belgilandi");
+  try { await put(`/lessons/${L.id}/marks/bulk`, { attendance: "present", only_empty: true, student_ids: todo.map((s) => s.id) }); }
+  catch (e) { toast(e.message); invalidate("/lessons/" + L.id); }
+};
+ACTIONS["all-done"] = async (el) => {
+  const L = data("/lessons/" + el.dataset.v); if (!L) return;
+  const todo = L.students.filter((x) => L.checks[x.id] === undefined);
+  if (!todo.length) return toast("Hamma o‘quvchi allaqachon belgilangan");
+  for (const s of todo) L.checks[s.id] = true;
+  render(); toast("Hammasi “bajardi” deb belgilandi");
+  try { await put(`/lessons/${L.id}/marks/bulk`, { hw_done: true, only_empty: true, student_ids: todo.map((s) => s.id) }); }
+  catch (e) { toast(e.message); invalidate("/lessons/" + L.id); }
 };
 ACTIONS["topic-save"] = async (el) => { await run("ts", () => patch("/lessons/" + el.dataset.v, { topic: fv("ltopicE") }), { ok: "Mavzu saqlandi", invalidate: ["/lessons"] }); };
 SUBMITS["lesson-end"] = async (form) => {

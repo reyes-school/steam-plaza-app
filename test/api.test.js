@@ -160,5 +160,54 @@ assert.equal((await call("/push/subscribe", { method: "POST", body: { subscripti
 assert.equal((await call("/push/subscribe", { method: "POST", body: { subscription: { ...bad, endpoint: "https://fcm.googleapis.com/fcm/send/test-token" } } }, T)).status, 200);
 assert.ok((await call("/push/key", {}, T)).body.publicKey.length > 40);
 assert.equal((await call("/push/unsubscribe", { method: "POST", body: { endpoint: "https://fcm.googleapis.com/fcm/send/test-token" } }, T)).status, 200);
+
+// v10: permissions, discounts, debt warning, bulk marks, payroll, budget, kindergarten daily billing, reports
+assert.equal((await call("/finance/ledger", {}, M)).status, 403, "manager has no finance by default");
+assert.equal((await call("/permissions/" + mgr.body.id, { method: "PUT", body: { perm: "finance", value: true } }, O)).status, 200);
+assert.equal((await call("/finance/ledger", {}, M)).status, 200, "owner granted finance to the manager");
+assert.equal((await call("/permissions/" + mgr.body.id, { method: "PUT", body: { perm: "finance", value: true } }, M)).status, 403, "only owner edits permissions");
+await call("/permissions/" + mgr.body.id, { method: "DELETE" }, O);
+assert.equal((await call("/finance/ledger", {}, M)).status, 403, "reset to defaults");
+assert.equal((await call("/permissions/" + tch.id, { method: "PUT", body: { perm: "lessons", value: false } }, O)).status, 200);
+await call("/permissions/" + tch.id, { method: "DELETE" }, O);
+// discount: 10% off 2 000 000 → debt counts 1 800 000 a month (a second child of the same parent, nothing paid yet)
+const s3 = (await call("/students", { method: "POST", body: { first_name: "Vali", last_name: "Valiyev", class_id: cls.id, monthly_fee: 2000000, parent: { phone: "+998931110020", name: "Vali Valiyev" } } }, M)).body;
+assert.equal((await call("/students/" + s3.id, { method: "PATCH", body: { discount_pct: 10 } }, A)).status, 400, "discount needs a reason");
+assert.equal((await call("/students/" + s3.id, { method: "PATCH", body: { discount_pct: 10, discount_note: "Aka-uka" } }, A)).body.discount_pct, 10);
+assert.equal((await call("/students/" + s3.id, { method: "PATCH", body: { discount_pct: 50, discount_note: "x" } }, T)).status, 403, "teacher cannot give discounts");
+const dRow = (await call("/finance/debts", {}, A)).body.find((d) => d.id === s3.id);
+assert.equal(dRow.fee, 1800000, "fee after discount");
+assert.equal((await call("/finance/debts/warn", { method: "POST", body: { student_ids: [s3.id] } }, A)).body.sent, 1);
+assert.ok((await call("/notifications", {}, P)).body.items.some((x) => x.kind === "debt"), "parent got the debt warning");
+// one-off payment discount lowers the debt but not the income
+assert.equal((await call("/payments", { method: "POST", body: { student_id: s3.id, month: today.slice(0, 7), amount: 800000, discount: 1000000, note: "Yutuq uchun" } }, A)).status, 200);
+const dRow2 = (await call("/finance/debts", {}, A)).body.find((d) => d.id === s3.id);
+assert.equal(dRow.debt - (dRow2?.debt || 0), 1800000, "payment + discount reduce the debt");
+// kindergarten daily billing: 2 days × 120 000
+assert.equal((await call("/students/" + kid.body.id, { method: "PATCH", body: { billing: "daily", daily_fee: 120000 } }, O)).body.billing, "daily");
+const y1 = new Date(Date.parse(today) - 864e5).toISOString().slice(0, 10);
+for (const d of [today, y1]) assert.equal((await call("/kg/attendance", { method: "PUT", body: { class_id: kg.id, date: d, marks: [{ student_id: kid.body.id, present: true }] } }, O)).status, 200);
+const kgm = (await call(`/kg/month?class_id=${kg.id}&month=${today.slice(0, 7)}`, {}, O)).body.rows[0];
+assert.equal(kgm.due, today.slice(0, 7) === y1.slice(0, 7) ? 240000 : 120000, "daily billing = days × fee");
+// payroll: bonus + advance → remaining
+await call("/payroll/adjust", { method: "POST", body: { teacher_id: tch.id, month: today.slice(0, 7), kind: "bonus", amount: 500000, note: "Ochiq dars" } }, O);
+await call("/payroll/pay", { method: "POST", body: { teacher_id: tch.id, month: today.slice(0, 7), kind: "advance", amount: 2000000 } }, O);
+const pr = (await call("/payroll?month=" + today.slice(0, 7), {}, O)).body.rows.find((r) => r.id === tch.id);
+assert.equal(pr.accrued, 5500000); assert.equal(pr.remaining, 3500000, "salary + bonus − advance");
+// budget plan and company debt
+assert.equal((await call("/budget", { method: "POST", body: { title: "Ijara", category: "Ijara va kommunal", amount: 9000000, due_date: today } }, O)).status, 200);
+assert.ok((await call("/budget/upcoming", {}, O)).body.length >= 1);
+const cdb = (await call("/company-debts", { method: "POST", body: { creditor: "Mebel MChJ", amount: 3000000 } }, O)).body;
+assert.equal((await call(`/company-debts/${cdb.id}/repay`, { method: "POST", body: { amount: 3000000 } }, O)).body.status, "closed");
+// reports: Excel + detailed PDF; certificate needs a top-3 place
+const xl = await call(`/xlsx/report?month=${today.slice(0, 7)}&detail=1`, {}, O);
+assert.equal(xl.status, 200); assert.equal(Buffer.from(xl.body).subarray(0, 2).toString(), "PK", "xlsx is a zip");
+assert.equal(Buffer.from((await call(`/pdf/report?month=${today.slice(0, 7)}&detail=1`, {}, A)).body).subarray(0, 5).toString(), "%PDF-");
+assert.equal((await call(`/reports/overview?year=${today.slice(0, 4)}`, {}, O)).status, 200);
+// review comment hidden from other parents
+const rv = (await call(`/teachers/${tch.id}`, {}, O)).body.reviews[0];
+assert.equal((await call("/teacher-ratings", { method: "PATCH", body: { parent_id: rv.parent_id, teacher_id: tch.id, month: rv.month, hidden: true } }, M)).status, 200);
+assert.equal((await call(`/teachers/${tch.id}`, {}, P)).body.reviews[0].comment, null, "hidden comment");
+assert.equal((await call(`/teachers/${tch.id}`, {}, O)).body.reviews[0].comment, "Zo‘r", "admin still sees it");
 if (globalThis.__pg) await globalThis.__pg.end();
 console.log("API tests passed");

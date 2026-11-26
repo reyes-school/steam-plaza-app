@@ -6,6 +6,7 @@ import "./admin.js";
 import "./teacher.js";
 import "./parent.js";
 import "./branches.js";
+import "./v10.js";
 import { initPush, localNotify } from "./push.js";
 
 /* ---------- generic actions ---------- */

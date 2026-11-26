@@ -407,3 +407,16 @@ img, svg, video, canvas { max-width: 100%; }
 /* browser notifications switch */
 .push-cta { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 14px; background: var(--accent-soft, #E8F5EE); margin-bottom: 10px; }
 .push-row { margin-bottom: 10px; align-items: center; }
+
+/* ---------- v10: faster taps, permissions, certificates ---------- */
+button, .btn, .tab, .nav-item, .pill, .tog button, .seg button, a, input, select, label { touch-action: manipulation; }
+.btn:active, .tog button:active, .pill:active, .perm:active { transform: scale(.97); transition: transform .05s; }
+.perm-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 6px; }
+.perm { display: flex; align-items: center; gap: 10px; text-align: left; border: 1px solid var(--line); background: var(--surface); border-radius: 12px; padding: 8px 10px; cursor: pointer; color: var(--ink); font: inherit; min-height: 44px; }
+.perm.on { border-color: var(--accent); background: var(--accent-soft); }
+.perm .sw { flex: 0 0 34px; height: 20px; border-radius: 999px; background: var(--line); position: relative; transition: background .15s; }
+.perm .sw i { position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgba(0,0,0,.25); transition: left .15s; }
+.perm.on .sw { background: var(--accent); }
+.perm.on .sw i { left: 16px; }
+.cert-card { background: linear-gradient(135deg, var(--gold-soft), var(--surface)); border-color: var(--gold); }
+.cert-card > .row > svg { color: var(--gold-ink, #9A6B12); flex-shrink: 0; }

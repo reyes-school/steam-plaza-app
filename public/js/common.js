@@ -3,7 +3,7 @@ import {
   S, VIEWS, ACTIONS, SUBMITS, MODALS, render, go, api, post, patch, del, put, run, busy, data, pending, invalidate, toast, openModal, closeModal, modalHead,
   esc, ic, badge, seg, pills, cardHead, empty, bar, field, fv, fill, starsHtml, rankMark, avgColor, ava, avaEdit, fileBox, fileLinks, fileUrl, isImg, pdfBtn,
   fmtDay, fmtDate, fmtTime, fmtWhen, fmtMonth, fmtNum, fmtSum, fmtAvg, fmtPhone, fmtSize, hm, sName, initials, today, curMonth, addDays, mondayOf, monthShift, monthEnd, wdOf,
-  upMb, native, WD, WDS, MONTHS, MONTHS_S, ROLE_L, ADMINS, STAFF, FINANCE, user, role, group, settings, periodTimes, setToken, loadMe, logout, linkTo, tzNow, fmtLocal, FLAG, ring, subjTone, TONE, PLANE, greeting, tile, banner, sparkline,
+  upMb, native, WD, WDS, MONTHS, MONTHS_S, ROLE_L, ADMINS, STAFF, FINANCE, user, role, group, settings, periodTimes, setToken, loadMe, logout, linkTo, tzNow, fmtLocal, FLAG, ring, subjTone, TONE, PLANE, greeting, tile, banner, sparkline, can, effFee, effDaily, SECTION_L,
 } from "./core.js";
 import { LANG, LANGS, setLang } from "./i18n.js";
 import { initPush, enablePush, disablePush, pushState } from "./push.js";
@@ -104,7 +104,7 @@ SUBMITS.password = async () => {
 };
 
 /* ================= notifications ================= */
-const NOTIF_IC = { feedback: "chat", rating: "star", unlock: "key", news: "news", openlesson: "megaphone", achievement: "trophy", absence: "bell" };
+const NOTIF_IC = { feedback: "chat", rating: "star", unlock: "key", news: "news", openlesson: "megaphone", achievement: "trophy", absence: "bell", debt: "card", budget: "target" };
 ACTIONS["logout-all"] = async () => { try { await post("/auth/logout-all", {}); } catch {} logout(); };
 /** Browser notifications switch (website only). */
 export function pushPanel(compact = false) {
@@ -273,7 +273,7 @@ export function homeworkPanel(sid) {
   const days = [...new Set(shown.map((l) => l.date))];
   const pill = (l) => (l.done === true ? `<span class="st-pill ok">Bajarildi <i>${ic("check", 12)}</i></span>` : l.done === false ? `<span class="st-pill no">Bajarilmadi <i>${ic("close", 11)}</i></span>` : `<span class="st-pill wait">Kutilmoqda <i>${ic("clock", 11)}</i></span>`);
   const body = days.length ? days.map((d) => `<div class="day-h ${d < today() ? "" : "past"}">${d === today() ? "Bugun" : WD[wdOf(d)]}, ${fmtDay(d)}</div>
-    <div class="col" style="gap:4px">${shown.filter((l) => l.date === d).map((l) => { const tn = subjTone(l.subject); return `<div class="hw-item ${l.done === true ? "done" : ""}"><span class="s-dot" style="background:${TONE[tn]}1F;color:${TONE[tn]}">${ic("book", 17)}</span><div class="col grow"><b style="color:var(--accent-ink)">${esc(l.subject)}</b><span>${esc(l.homework)}</span>${fileLinks(l.hw_files)}<span class="xs muted">${esc(l.topic || "")}${l.topic ? " · " : ""}${esc(l.teacher_name)}${l.grade ? ` · baho: ${l.grade}` : ""}${l.attendance && l.attendance !== "present" ? " · " + ATT_L[l.attendance][0] : ""}</span></div>${pill(l)}</div>`; }).join("")}</div>`).join("") : empty(items.length ? "Bu filtr bo‘yicha vazifa yo‘q" : "Bu haftada uyga vazifa berilmagan");
+    <div class="col" style="gap:4px">${shown.filter((l) => l.date === d).map((l) => { const tn = subjTone(l.subject); return `<div class="hw-item ${l.done === true ? "done" : ""}"><span class="s-dot" style="background:${TONE[tn]}1F;color:${TONE[tn]}">${ic("book", 17)}</span><div class="col grow"><b style="color:var(--accent-ink)">${esc(l.subject)}</b><span>${esc(l.homework)}</span>${fileLinks(l.hw_files)}<span class="xs muted">${esc(l.topic || "")}${l.topic ? " · " : ""}${esc(l.teacher_name)}${l.grade ? ` · dars bahosi: ${l.grade}` : ""}${l.hw_grade ? ` · <b>uy vazifasi bahosi: ${l.hw_grade}</b>` : ""}${l.attendance && l.attendance !== "present" ? " · " + ATT_L[l.attendance][0] : ""}</span></div>${pill(l)}</div>`; }).join("")}</div>`).join("") : empty(items.length ? "Bu filtr bo‘yicha vazifa yo‘q" : "Bu haftada uyga vazifa berilmagan");
   return `${chips}<section class="card">${summary}</section>${filters}<section class="card" style="gap:6px">${body}</section>`;
 }
 
@@ -283,7 +283,7 @@ VIEWS["*:student"] = {
     const s = data("/students/" + id);
     if (s === undefined) return pending("/students/" + id);
     S.ui.lastStudent = s;
-    const r = role(), staff = STAFF.includes(r), canEdit = staff || r === "teacher";
+    const r = role(), staff = r !== "teacher" && r !== "parent" && can("students"), canEdit = can("students") && r !== "parent";
     const tabs = [["info", "Ma’lumot"], ["stats", "O‘zlashtirish"], ["hw", "Uy vazifalari"], ["ach", "Yutuqlar"], ["fb", "Fikrlar"], ...(ADMINS.includes(r) ? [["docs", "Hujjatlar"]] : []), ...(s.payments ? [["pay", "To‘lovlar"]] : [])];
     const tab = tabs.some((t) => t[0] === S.ui.stab) ? S.ui.stab : "info";
     let body = "";
@@ -291,8 +291,12 @@ VIEWS["*:student"] = {
       const p = s.profile || {};
       body = `<div class="kv">${[["Sinf", s.class?.name], ["Sinf rahbari", s.class?.leader_name ? `${s.class.leader_name}${s.class.leader_phone ? " · " + fmtPhone(s.class.leader_phone) : ""}` : ""], ["Tug‘ilgan sana", fmtDate(s.birth_date)], ["Jinsi", s.gender === "f" ? "Qiz" : "O‘g‘il"],
         ["Ota-ona", s.parent?.name], ["Ota-ona telefoni", s.parent ? fmtPhone(s.parent.phone) : ""], ["Manzil", p.address], ["Avvalgi maktab", p.prevSchool], ["Qabul qilingan", fmtDate(s.joined_on)],
-        ...(s.monthly_fee != null && r !== "teacher" ? [["Oylik to‘lov", fmtSum(s.monthly_fee)]] : []), ["Qiziqishlari", p.interests], ["Sog‘lig‘i", p.health], ["Izoh", p.notes]].filter((x) => x[1]).map(([k, v]) => `<div><span>${esc(k)}</span><b>${esc(v)}</b></div>`).join("")}</div>
-        ${canEdit ? `<button type="button" class="btn sec sm" style="align-self:flex-start" data-a="modal" data-m="student-edit" data-v="${s.id}">${ic("edit", 16)} Tahrirlash</button>` : ""}`;
+        ...(s.monthly_fee != null && r !== "teacher" ? (s.billing === "daily" ? [["To‘lov turi", "Kunlik (kelgan kunlari)"], ["Bir kunlik to‘lov", fmtSum(s.daily_fee)]] : [["Oylik to‘lov", fmtSum(s.monthly_fee)]]) : []),
+        ...(s.monthly_fee != null && r !== "teacher" && (s.discount_pct || s.discount_sum) ? [["Chegirma", `${s.discount_pct ? s.discount_pct + "%" : ""}${s.discount_pct && s.discount_sum ? " + " : ""}${s.discount_sum ? fmtSum(s.discount_sum) : ""}${s.discount_note ? " — " + s.discount_note : ""}`], ["Chegirmadan keyin", s.billing === "daily" ? fmtSum(effDaily(s)) + " / kun" : fmtSum(effFee(s))]] : []),
+        ["Qiziqishlari", p.interests], ["Sog‘lig‘i", p.health], ["Izoh", p.notes]].filter((x) => x[1]).map(([k, v]) => `<div><span>${esc(k)}</span><b>${esc(v)}</b></div>`).join("")}</div>
+        <div class="row wrap" style="gap:8px">${canEdit ? `<button type="button" class="btn sec sm" data-a="modal" data-m="student-edit" data-v="${s.id}">${ic("edit", 16)} Tahrirlash</button>` : ""}${can("discounts") && r !== "teacher" && r !== "parent" ? `<button type="button" class="btn sec sm" data-a="disc-edit" data-v="${s.id}">${ic("percent", 16)} Chegirma</button>` : ""}</div>
+        ${s.warnings?.length ? `<div class="col" style="gap:4px"><b class="small">To‘lov bo‘yicha ogohlantirishlar</b>${s.warnings.map((w) => `<span class="xs muted">${ic("bell", 11)} ${fmtWhen(w.at)} · ${fmtSum(w.amount)} · ${esc(w.by_name || "")}</span>`).join("")}</div>` : ""}
+        ${s.kgDays?.length ? `<div class="col" style="gap:6px"><b class="small">Bog‘chaga kelgan kunlar (oxirgi 2 oy)</b><div class="row wrap" style="gap:4px">${s.kgDays.slice(0, 50).map((d) => `<span class="badge ${d.present ? "green" : "red"}" title="${d.present ? "Keldi" : "Kelmadi"}">${fmtDay(d.date)}</span>`).join("")}</div></div>` : ""}`;
     } else if (tab === "stats") body = statsPanel(s.id);
     else if (tab === "hw") body = homeworkPanel(s.id);
     else if (tab === "ach") body = `${s.achievements.length ? `<div class="list">${s.achievements.map((a) => achievementItem(a, staff)).join("")}</div>` : empty("Hozircha yutuqlar qayd etilmagan")}
@@ -300,7 +304,7 @@ VIEWS["*:student"] = {
     else if (tab === "fb") body = `${r === "teacher" || staff ? `<form class="stack" style="gap:8px" data-submit="feedback" data-v="${s.id}">${field("fbtext", "Ota-onaga fikr yozing", { area: true, ph: "Masalan, bugun darsda faol qatnashdi…" })}<button type="submit" class="btn sm" style="align-self:flex-start" ${busy("fb") ? "disabled" : ""}>${ic("chat", 16)} Yuborish</button></form>` : ""}
       ${s.feedback.length ? `<div class="list">${s.feedback.map((f) => `<div class="col"><div class="row between"><b class="small">${esc(f.teacher_name)}</b><span class="xs muted">${fmtWhen(f.created_at)}</span></div><span>${esc(f.text)}</span></div>`).join("")}</div>` : empty("Hozircha fikrlar yo‘q")}`;
     else if (tab === "docs") body = docsPanel("student", s.id, s.documents);
-    else if (tab === "pay") body = s.payments.length ? `<div class="table-wrap"><table class="tbl"><thead><tr><th>Oy</th><th>Summa</th><th>Usul</th><th>Sana</th><th>Chek</th></tr></thead><tbody>${s.payments.map((p) => `<tr><td>${fmtMonth(p.month)}</td><td>${fmtNum(p.amount)}</td><td>${esc(p.method || "")}</td><td>${fmtDay(p.paid_at)}</td><td>${p.receipt ? fileLinks([p.receipt], { priv: true }) : "—"}</td></tr>`).join("")}</tbody></table></div>` : empty("To‘lovlar yo‘q");
+    else if (tab === "pay") body = s.payments.length ? `<div class="table-wrap"><table class="tbl"><thead><tr><th>Oy</th><th>Summa</th><th>Chegirma</th><th>Usul</th><th>Sana</th><th>Chek</th></tr></thead><tbody>${s.payments.map((p) => `<tr><td>${fmtMonth(p.month)}</td><td>${fmtNum(p.amount)}</td><td>${p.discount ? fmtNum(p.discount) : "—"}</td><td>${esc(p.method || "")}</td><td>${fmtDay(p.paid_at)}</td><td>${p.receipt ? fileLinks([p.receipt], { priv: true }) : "—"}</td></tr>`).join("")}</tbody></table></div>` : empty("To‘lovlar yo‘q");
     return `<section class="card profile-head">
         <div class="row wrap" style="gap:16px">${canEdit ? avaEdit(s, 84, "student:" + s.id) : ava(s, 84)}
           <div class="col grow" style="gap:4px"><h2 style="font-size:22px">${esc(sName(s))}</h2><div class="row wrap" style="gap:6px">${s.class ? badge(s.class.name, "green") : ""}${s.status === "left" ? badge("Ketgan", "red") : ""}${s.achievements.length ? badge(`${s.achievements.length} ta yutuq`, "gold") : ""}${(() => { if (!s.class_id) return ""; const r = data(`/ratings/students?period=week&class_id=${s.class_id}`)?.rows?.find((x) => x.id === s.id); return r?.rank && r.rank <= 3 ? `<span class="chip-title">${ic("trophy2", 13)} ${r.rank === 1 ? "Hafta qahramoni — sinfda 1-o‘rin" : `Haftada sinfda ${r.rank}-o‘rin`}</span>` : ""; })()}</div>
@@ -359,26 +363,54 @@ MODALS["student-edit"] = (m) => {
   const s = data("/students/" + m.id) || {};
   if (!S.ui.seFilled || S.ui.seFilled !== m.id) {
     const p = s.profile || {};
-    fill({ sfirst: s.first_name, slast: s.last_name, sbirth: s.birth_date, sgender: s.gender || "m", sclass: s.class_id, sfee: s.monthly_fee, saddr: p.address, sprev: p.prevSchool, snotes: p.notes, shealth: p.health, sint: p.interests, sstatus: s.status });
+    fill({ sfirst: s.first_name, slast: s.last_name, sbirth: s.birth_date, sgender: s.gender || "m", sclass: s.class_id, sfee: s.monthly_fee, sbill: s.billing || "monthly", sdaily: s.daily_fee, saddr: p.address, sprev: p.prevSchool, snotes: p.notes, shealth: p.health, sint: p.interests, sstatus: s.status });
     S.ui.seFilled = m.id;
   }
-  const staff = STAFF.includes(role());
+  const staff = role() !== "teacher" && can("students");
+  const kg = S.me.classes.find((c) => String(c.id) === String(fv("sclass")))?.section === "kindergarten";
   return `${modalHead("O‘quvchi ma’lumotlari", sName(s))}
     <form class="stack" style="gap:12px" data-submit="student-edit" data-v="${m.id}">
       <div class="row wrap" style="align-items:flex-start">${field("slast", "Familiya", { required: true })}${field("sfirst", "Ism", { required: true })}</div>
       <div class="row wrap" style="align-items:flex-start">${field("sbirth", "Tug‘ilgan sana", { type: "date" })}${field("sgender", "Jinsi", { options: [["m", "O‘g‘il"], ["f", "Qiz"]], blank: false })}</div>
-      ${staff ? `<div class="row wrap" style="align-items:flex-start">${field("sclass", "Sinf", { options: S.me.classes.map((c) => [c.id, c.name]) })}${field("sfee", "Oylik to‘lov (so‘m)", { mode: "numeric" })}${field("sstatus", "Holati", { options: [["active", "O‘qiydi"], ["left", "Ketgan"]], blank: false })}</div>` : ""}
+      ${staff ? `<div class="row wrap" style="align-items:flex-start">${field("sclass", "Sinf / guruh", { options: S.me.classes.map((c) => [c.id, c.name + (c.section === "kindergarten" ? " (bog‘cha)" : "")]) })}${field("sstatus", "Holati", { options: [["active", "O‘qiydi"], ["left", "Ketgan"]], blank: false })}</div>
+        <div class="row wrap" style="align-items:flex-start">${kg ? field("sbill", "To‘lov turi", { options: [["monthly", "Oylik"], ["daily", "Kunlik (kelgan kunlari)"]], blank: false }) : ""}${kg && fv("sbill") === "daily" ? field("sdaily", "Bir kunlik to‘lov (so‘m)", { mode: "numeric" }) : field("sfee", "Oylik to‘lov (so‘m)", { mode: "numeric" })}</div>` : ""}
       ${field("saddr", "Manzil")}${field("sprev", "Avvalgi maktab (ko‘chib kelgan bo‘lsa)")}
       ${field("sint", "Qiziqishlari / to‘garaklar")}${field("shealth", "Sog‘lig‘i haqida")}${field("snotes", "Izoh", { area: true })}
       <button type="submit" class="btn" ${busy("se") ? "disabled" : ""}>Saqlash</button>
     </form>`;
 };
 SUBMITS["student-edit"] = async (form) => {
-  const id = form.dataset.v, staff = STAFF.includes(role());
+  const id = form.dataset.v, staff = role() !== "teacher" && can("students");
   const body = { first_name: fv("sfirst"), last_name: fv("slast"), birth_date: fv("sbirth") || null, gender: fv("sgender", "m"), profile: { address: fv("saddr"), prevSchool: fv("sprev"), notes: fv("snotes"), health: fv("shealth"), interests: fv("sint") } };
-  if (staff) Object.assign(body, { class_id: fv("sclass") || null, monthly_fee: fv("sfee", "0"), status: fv("sstatus", "active") });
+  if (staff) {
+    const kg = S.me.classes.find((c) => String(c.id) === String(fv("sclass")))?.section === "kindergarten", daily = kg && fv("sbill") === "daily";
+    Object.assign(body, { class_id: fv("sclass") || null, monthly_fee: daily ? 0 : fv("sfee", "0"), billing: daily ? "daily" : "monthly", daily_fee: daily ? fv("sdaily", "0") : 0, status: fv("sstatus", "active") });
+  }
   await run("se", () => patch("/students/" + id, body), { ok: "Saqlandi", invalidate: ["/students", "/ratings", "/lessons"] });
   S.ui.seFilled = null; closeModal();
+};
+
+/** Permanent discount of a student (percent and/or a fixed sum per month), with a reason. */
+ACTIONS["disc-edit"] = (el) => { const s = data("/students/" + el.dataset.v) || {}; fill({ dpct: s.discount_pct || "", dsum: s.discount_sum || "", dnote: s.discount_note || "" }); openModal({ type: "disc-edit", id: Number(el.dataset.v) }); };
+MODALS["disc-edit"] = (m) => {
+  const s = data("/students/" + m.id) || {};
+  const pre = { ...s, discount_pct: Number(fv("dpct")) || 0, discount_sum: Number(String(fv("dsum")).replace(/\D/g, "")) || 0 };
+  const daily = s.billing === "daily";
+  return `${modalHead("Chegirma", esc(sName(s)))}
+    <form class="stack" style="gap:12px" data-submit="disc-edit" data-v="${m.id}">
+      <div class="row wrap" style="align-items:flex-start">${field("dpct", "Foiz chegirma (%)", { mode: "numeric", live: true, ph: "0" })}${daily ? "" : field("dsum", "Yoki har oy summa (so‘m)", { mode: "numeric", live: true, ph: "0" })}</div>
+      ${field("dnote", "Sababi", { required: true, ph: "Masalan, aka-uka chegirmasi / ko‘p bolali oila" })}
+      <div class="doc-row" style="background:var(--accent-soft)">${ic("percent", 18)}<span class="small">${daily ? `Kunlik to‘lov: ${fmtSum(s.daily_fee)} → <b>${fmtSum(effDaily(pre))}</b>` : `Oylik to‘lov: ${fmtSum(s.monthly_fee)} → <b>${fmtSum(effFee(pre))}</b>`}</span></div>
+      <span class="xs muted">Chegirma qarz hisobida va to‘lov oynasida avtomatik hisobga olinadi. Bir martalik chegirmani “Kirim-chiqim → O‘quvchi to‘lovi”da kiriting.</span>
+      <div class="row wrap" style="gap:8px"><button type="submit" class="btn" ${busy("disc") ? "disabled" : ""}>Saqlash</button>${s.discount_pct || s.discount_sum ? `<button type="button" class="btn sec" data-a="disc-clear" data-v="${m.id}">Chegirmani olib tashlash</button>` : ""}</div></form>`;
+};
+SUBMITS["disc-edit"] = async (form) => {
+  await run("disc", () => patch("/students/" + form.dataset.v, { discount_pct: Number(fv("dpct")) || 0, discount_sum: Number(String(fv("dsum")).replace(/\D/g, "")) || 0, discount_note: fv("dnote") }), { ok: "Chegirma saqlandi", invalidate: ["/students", "/finance"] });
+  closeModal();
+};
+ACTIONS["disc-clear"] = async (el) => {
+  await run("disc", () => patch("/students/" + el.dataset.v, { discount_pct: 0, discount_sum: 0, discount_note: "" }), { ok: "Chegirma olib tashlandi", invalidate: ["/students", "/finance"] });
+  closeModal();
 };
 
 /** Public student card (parents tapping a name in the rating). */
@@ -392,15 +424,21 @@ MODALS["student-card"] = (m) => {
 
 /* ================= teacher page ================= */
 export function reviewItem(r) {
-  return `<div class="row" style="align-items:flex-start;gap:10px">${ava({ id: r.student_id, photo: r.student_photo, gender: r.student_gender }, 38)}<div class="col grow" style="gap:2px;min-width:0"><div class="row between wrap" style="gap:6px"><b class="small">${esc(r.parent_name)}</b><span class="xs muted">${fmtWhen(r.created_at)}</span></div><span class="xs muted">${r.student_name ? `${esc(r.student_name)} (${esc(r.class_name || "")}) ota-onasi` : "Ota-ona"}</span><span>${starsHtml(r.stars, 13)}</span>${r.comment ? `<span>${esc(r.comment)}</span>` : ""}</div></div>`;
+  const mod = can("reviews") && r.parent_id && r.teacher_id && r.comment;
+  return `<div class="row" style="align-items:flex-start;gap:10px;${r.hidden && r.comment ? "opacity:.75" : ""}">${ava({ id: r.student_id, photo: r.student_photo, gender: r.student_gender }, 38)}<div class="col grow" style="gap:2px;min-width:0"><div class="row between wrap" style="gap:6px"><b class="small">${esc(r.parent_name || "Ota-ona")}</b><span class="xs muted">${fmtWhen(r.created_at)}</span></div><span class="xs muted">${r.student_name ? `${esc(r.student_name)} (${esc(r.class_name || "")}) ota-onasi` : "Ota-ona"}</span><span>${starsHtml(r.stars, 13)}</span>${r.comment ? `<span>${esc(r.comment)}</span>` : ""}
+    ${r.hidden && r.comment ? `<span class="xs" style="color:var(--warn)">${ic("eye", 12)} Izoh yashirilgan: faqat ma’muriyat ko‘radi</span>` : ""}
+    ${mod ? `<button type="button" class="linkbtn xs" style="align-self:flex-start" data-a="rev-hide" data-p="${r.parent_id}" data-t="${r.teacher_id}" data-m="${esc(r.month)}" data-h="${r.hidden ? 0 : 1}">${r.hidden ? "Izohni hammaga ko‘rsatish" : "Izohni yashirish"}</button>` : ""}</div></div>`;
 }
+ACTIONS["rev-hide"] = async (el) => {
+  await run("rev", () => patch("/teacher-ratings", { parent_id: Number(el.dataset.p), teacher_id: Number(el.dataset.t), month: el.dataset.m, hidden: el.dataset.h === "1" }), { ok: el.dataset.h === "1" ? "Izoh yashirildi — ota-onalar va o‘qituvchi ko‘rmaydi" : "Izoh hammaga ko‘rinadi", invalidate: ["/teachers"] });
+};
 VIEWS["*:teacher"] = {
   title: () => S.ui.lastTeacher?.name || "O‘qituvchi", back: true, nav: "teachers",
   render(id) {
     const t = data("/teachers/" + id);
     if (t === undefined) return pending("/teachers/" + id);
     S.ui.lastTeacher = t;
-    const r = role(), admin = ADMINS.includes(r), self = user().id === t.id, staff = STAFF.includes(r);
+    const r = role(), admin = ADMINS.includes(r), self = user().id === t.id, staff = admin && can("teachers");
     const p = t.profile || {};
     const avg = t.reviews.length ? t.reviews.reduce((a, x) => a + x.stars, 0) / t.reviews.length : null;
     const subjects = [...new Set(t.schedule.map((x) => x.subject))], classes = [...new Set(t.schedule.map((x) => x.class_name))];
@@ -415,7 +453,7 @@ VIEWS["*:teacher"] = {
     else if (tab === "open") body = t.openLessons.length ? `<div class="list">${t.openLessons.map((o) => `<button type="button" class="row" style="border:0;background:transparent;text-align:left;width:100%" data-a="go" data-r="post-${o.id}"><span class="avatar" style="background:var(--gold-soft);color:var(--gold-ink)">${ic("megaphone", 17)}</span><div class="col grow"><b class="small">${esc(o.title)}</b><span class="xs muted">${fmtDate(o.event?.date || o.created_at)}${o.event?.place ? " · " + esc(o.event.place) : ""}</span></div>${ic("chevron", 16)}</button>`).join("")}</div>` : empty("Ochiq darslar hali o‘tkazilmagan");
     else if (tab === "lessons") body = `${t.lessonsByMonth.length ? `<div class="row wrap" style="gap:8px">${t.lessonsByMonth.slice(0, 6).map((m) => `<div class="stat" style="background:var(--surface-2);flex:1 1 120px;padding:12px"><span class="xs muted">${fmtMonth(m.month)}</span><span class="v" style="font-size:22px">${m.ended}</span><span class="xs">yakunlangan dars</span></div>`).join("")}</div>` : ""}
       ${t.recentLessons.length ? `<div class="table-wrap"><table class="tbl"><thead><tr><th>Sana</th><th>Sinf</th><th>Fan</th><th style="text-align:left">Mavzu</th><th style="text-align:left">Uyga vazifa</th></tr></thead><tbody>${t.recentLessons.map((l) => `<tr><td>${fmtDay(l.date)}, ${l.period}-soat</td><td>${esc(l.class_name)}</td><td>${esc(l.subject)}</td><td style="text-align:left;white-space:normal">${esc(l.topic || "")}</td><td style="text-align:left;white-space:normal">${esc(l.homework || "—")}</td></tr>`).join("")}</tbody></table></div>` : empty("Darslar tarixi yo‘q")}`;
-    else if (tab === "salary") body = t.salaries.length ? `<div class="table-wrap"><table class="tbl"><thead><tr><th>Oy</th><th>Summa</th><th>To‘langan</th><th>Chek</th></tr></thead><tbody>${t.salaries.map((x) => `<tr><td>${fmtMonth(x.month)}</td><td>${fmtNum(x.amount)}</td><td>${fmtDay(x.paid_at)}</td><td>${x.receipt ? fileLinks([x.receipt], { priv: true }) : "—"}</td></tr>`).join("")}<tr class="total"><td>Jami</td><td>${fmtNum(t.salaries.reduce((a, x) => a + x.amount, 0))}</td><td></td><td></td></tr></tbody></table></div>` : empty("Oylik to‘lovlari yo‘q");
+    else if (tab === "salary") body = salaryTab(t);
     else if (tab === "docs") body = docsPanel("teacher", t.id, t.documents);
     const canRate = r === "parent" && S.me.children.some((k) => t.schedule.some((x) => x.class_id === k.class_id) || t.leads.some((c) => c.id === k.class_id));
     return `<section class="card profile-head"><div class="row wrap" style="gap:16px">${staff ? avaEdit(t, 84, "user:" + t.id, "t") : ava(t, 84, "t")}
@@ -426,6 +464,15 @@ VIEWS["*:teacher"] = {
       <section class="card">${body}</section>`;
   },
 };
+/** Teacher's pay by month: salary + bonus − penalty, advance and settlement paid, what is left. */
+function salaryTab(t) {
+  const H = data("/payroll/teacher/" + t.id);
+  const months = H?.months || [];
+  const summary = months.length ? `<div class="table-wrap"><table class="tbl"><thead><tr><th style="text-align:left">Oy</th><th>Oylik</th><th>Bonus / jarima</th><th>Hisoblangan</th><th>Avans</th><th>Raschot</th><th>Qoldiq</th></tr></thead><tbody>${months.filter((m) => m.started || m.month === curMonth()).map((m) => `<tr><td style="text-align:left">${fmtMonth(m.month)}</td><td>${fmtNum(m.base)}</td><td>${m.bonus || m.penalty ? `${m.bonus ? "+" + fmtNum(m.bonus) : ""}${m.penalty ? " −" + fmtNum(m.penalty) : ""}` : "—"}</td><td><b>${fmtNum(m.accrued)}</b></td><td>${fmtNum(m.advance)}</td><td>${fmtNum(m.settled)}</td><td class="${m.remaining > 0 ? "neg" : ""}"><b>${fmtNum(m.remaining)}</b></td></tr>`).join("")}</tbody></table></div>` : H === undefined ? pending("/payroll/teacher/" + t.id) : "";
+  const adj = (H?.adjustments || t.adjustments || []);
+  return `${summary}${adj.length ? `<b class="small">Bonus va jarimalar</b><div class="list">${adj.map((a) => `<div class="row"><div class="col grow"><b class="small">${a.kind === "bonus" ? "Bonus" : "Jarima"} · ${fmtMonth(a.month)}</b><span class="xs muted">${esc(a.note || "")}</span></div><b class="${a.kind === "bonus" ? "pos" : "neg"}">${a.kind === "bonus" ? "+" : "−"}${fmtNum(a.amount)}</b></div>`).join("")}</div>` : ""}
+    <b class="small">To‘lovlar</b>${t.salaries.length ? `<div class="table-wrap"><table class="tbl"><thead><tr><th>Oy</th><th>Turi</th><th>Summa</th><th>To‘langan</th><th>Chek</th></tr></thead><tbody>${t.salaries.map((x) => `<tr><td>${fmtMonth(x.month)}</td><td>${x.kind === "advance" ? "Avans" : "Raschot"}</td><td>${fmtNum(x.amount)}</td><td>${fmtDay(x.paid_at)}</td><td>${x.receipt ? fileLinks([x.receipt], { priv: true }) : "—"}</td></tr>`).join("")}<tr class="total"><td>Jami</td><td></td><td>${fmtNum(t.salaries.reduce((a, x) => a + x.amount, 0))}</td><td></td><td></td></tr></tbody></table></div>` : empty("Oylik to‘lovlari yo‘q")}`;
+}
 MODALS.rate = (m) => {
   const t = data("/teachers/" + m.id) || {};
   const stars = Number(fv("rstars", "0"));
@@ -468,8 +515,27 @@ function studentRatings() {
   const podium = rows.filter((x) => x.rank && x.rank <= 3).slice(0, 3);
   return `${head}
     ${podium.length ? `<div class="podium">${podium.map((x) => `<button type="button" class="pod p${x.rank}" data-a="stu-open" data-v="${x.id}">${rankMark(x.rank)}${ava(x, 64)}<b>${esc(x.first_name)}</b><span class="xs muted">${esc(x.class_name || "")}</span><span class="pod-avg">${fmtAvg(x.avg)}</span></button>`).join("")}</div>` : ""}
+    ${certCard(period, scope, podium, mine)}
     <section class="card"><span class="xs muted">${fmtDay(res.from)}${res.from !== res.to ? " — " + fmtDay(res.to) : ""} · o‘rtacha baho bo‘yicha</span>
       <div class="col" style="gap:4px">${rows.map((x) => `<button type="button" class="rank-row ${mine.has(x.id) ? "mine" : ""} ${x.rank === 1 ? "top1" : ""}" style="width:100%;text-align:left;background-color:${mine.has(x.id) ? "" : "transparent"}" data-a="stu-open" data-v="${x.id}">${rankMark(x.rank)}${ava(x, 40)}<div class="col grow"><b class="small">${esc(sName(x))}${x.achievements ? ` <span title="Yutuqlar" style="color:var(--gold)">${ic("medal", 14)}</span>` : ""}</b><span class="xs muted">${esc(x.class_name || "")} · ${x.n} ta baho</span></div><b style="color:${avgColor(x.avg)}">${fmtAvg(x.avg)}</b></button>`).join("") || empty("Bu davrda baholar yo‘q")}</div></section>`;
+}
+/** Honour certificates (faxriy yorliq) for places 1–3: month or school year. Staff with the permission, the class's teacher, and parents of the winners. */
+function certCard(period, scope, podium, mine) {
+  if (!["month", "year"].includes(period) || !podium.length) return "";
+  const r = role();
+  const m = curMonth(), per = period === "year" ? "year" : "month";
+  const q = `period=${per}&month=${m}`;
+  if (r === "parent") {
+    const mineTop = podium.filter((x) => mine.has(x.id) && scope && S.me.children.some((k) => k.id === x.id && String(k.class_id) === String(scope)));
+    if (!mineTop.length) return "";
+    return `<section class="card cert-card"><div class="row wrap">${ic("trophy2", 22)}<div class="col grow"><b>Tabriklaymiz! Farzandingiz ${per === "year" ? "o‘quv yilida" : "shu oyda"} sinfda ${mineTop[0].rank}-o‘rinda</b><span class="small muted">Faxriy yorliqni PDF ko‘rinishida yuklab olishingiz mumkin</span></div>${mineTop.map((x) => pdfBtn(`/pdf/certificates?student_id=${x.id}&${q}`, `faxriy_yorliq_${x.first_name}.pdf`, "Faxriy yorliq")).join("")}</div></section>`;
+  }
+  const teacherOk = r === "teacher" && scope && S.me.myClasses.includes(Number(scope));
+  if (!(can("certificates") && (r !== "teacher" || teacherOk))) return "";
+  const cls = scope ? S.me.classes.find((c) => String(c.id) === String(scope)) : null;
+  const base = `/pdf/certificates?${q}${scope ? "&class_id=" + scope : ""}`;
+  return `<section class="card cert-card"><div class="row wrap">${ic("trophy2", 22)}<div class="col grow"><b>Faxriy yorliqlar — ${cls ? esc(cls.name) + " sinf" : "butun maktab"}, ${per === "year" ? "o‘quv yili" : fmtMonth(m)}</b><span class="small muted">1–3-o‘rin egalari uchun avtomatik tayyorlanadi: ism-familiya, sinf, a’lo o‘zlashtirgan fanlari va davr</span></div>${pdfBtn(base, `faxriy_yorliqlar_${cls?.name || "maktab"}.pdf`, "Hammasi (PDF)")}</div>
+    <div class="row wrap" style="gap:6px">${podium.map((x) => pdfBtn(`/pdf/certificates?student_id=${x.id}&${q}${scope ? "" : "&scope=school"}`, `faxriy_yorliq_${x.last_name || ""}_${x.first_name}.pdf`, `${x.rank}-o‘rin: ${x.first_name}`)).join("")}</div></section>`;
 }
 ACTIONS["stu-open"] = (el) => {
   const id = Number(el.dataset.v), r = role();

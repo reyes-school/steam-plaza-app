@@ -62,6 +62,9 @@ export function scopeBar({ section = true } = {}) {
   return `<div class="row wrap" style="gap:8px;align-items:center">${all && branches().length > 1 ? pills("fb", S.ui.fb || "", bs) : `<span class="badge">${ic("school", 14)} ${esc(branchName(myScope()) || branches()[0]?.name || "")}</span>`}
     ${section ? pills("fs", S.ui.fs || "", [["", "Maktab va bog‘cha"], ["school", "Maktab"], ["kindergarten", "Bog‘cha"]]) : ""}</div>`;
 }
+/** Monthly fee after the student's permanent discount (same rule as the server). */
+export const effFee = (s) => Math.max(0, Math.round(((Number(s?.monthly_fee) || 0) * (100 - Math.min(100, Number(s?.discount_pct) || 0))) / 100) - (Number(s?.discount_sum) || 0));
+export const effDaily = (s) => Math.max(0, Math.round(((Number(s?.daily_fee) || 0) * (100 - Math.min(100, Number(s?.discount_pct) || 0))) / 100));
 /** Random password that passes the server rules (letters + digits, 10 characters). */
 export function genPassword() {
   const L = "abcdefghjkmnpqrstuvwxyz", D = "23456789", all = L + D, r = (n) => crypto.getRandomValues(new Uint32Array(1))[0] % n;
@@ -129,6 +132,14 @@ export const ICON = {
   calcheck: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M9 15l2 2 4-4"/>',
   filter: '<path d="M4 5h16l-6 8v5l-4 2v-7z"/>',
   medal: '<circle cx="12" cy="15" r="5"/><path d="M8.5 11 6 3h4l2 5 2-5h4l-2.5 8"/>',
+  shield: '<path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6z"/><path d="m9 12 2 2 4-4"/>',
+  target: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5"/>',
+  list: '<path d="M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01"/>',
+  baby: '<circle cx="12" cy="8" r="4"/><path d="M8 21v-3a4 4 0 0 1 8 0v3M10 8h.01M14 8h.01"/>',
+  percent: '<path d="M19 5 5 19"/><circle cx="7" cy="7" r="2.5"/><circle cx="17" cy="17" r="2.5"/>',
+  excel: '<rect x="4" y="3" width="16" height="18" rx="2"/><path d="m9 8 6 8M15 8l-6 8"/>',
+  up: '<path d="m6 15 6-6 6 6"/>',
+  down: '<path d="m6 9 6 6 6-6"/>',
 };
 export const ic = (n, s = 22) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[n] || ""}</svg>`;
 
@@ -139,6 +150,8 @@ export const fv = (k, d = "") => (S.f[k] !== undefined ? S.f[k] : d);
 export function fill(map) { for (const [k, v] of Object.entries(map)) S.f[k] = v == null ? "" : String(v); }
 export const user = () => S.me?.user;
 export const role = () => S.me?.user?.role;
+/** Permission from the server (the bosh admin can switch them per user). */
+export const can = (p) => role() === "owner" || !!S.me?.perms?.[p];
 export const group = () => (ADMINS.includes(role()) ? "admin" : role());
 export const settings = () => S.me?.settings || {};
 
@@ -219,7 +232,8 @@ export function parseHash() {
 }
 export function go(r) { if (location.hash.slice(1) === r) render(); else location.hash = r; }
 function findView(name) { return VIEWS[`${role()}:${name}`] || VIEWS[`${group()}:${name}`] || VIEWS[`*:${name}`]; }
-export function navFor() { return NAV[role()] || NAV[group()] || []; }
+/** Menu of the role; an item with a permission (4th value) shows only when the user has it. */
+export function navFor() { return (NAV[role()] || NAV[group()] || []).filter((x) => !x[3] || (typeof x[3] === "function" ? x[3]() : Array.isArray(x[3]) ? x[3].some(can) : can(x[3]))); }
 
 /* ---------- shared UI pieces ---------- */
 export const badge = (t, tone = "") => `<span class="badge ${tone}">${esc(t)}</span>`;
@@ -526,7 +540,7 @@ export function render() {
   else {
     const { name, id } = parseHash();
     let view = findView(name);
-    if (!view || (view.roles && !view.roles.includes(role()))) { const home = navFor()[0]?.[0] || "home"; if (name !== home) { location.replace("#" + home); return; } view = findView(home); }
+    if (!view || (view.roles && !view.roles.includes(role())) || (view.perm && !(Array.isArray(view.perm) ? view.perm.some(can) : can(view.perm)))) { const home = navFor()[0]?.[0] || "home"; if (name !== home) { location.replace("#" + home); return; } view = findView(home); }
     let content = "", modal = "";
     try { content = view.render(id); } catch (e) { console.error(e); content = `<section class="card"><b>Bu sahifani ko‘rsatib bo‘lmadi</b><span class="muted">Sahifani yangilab ko‘ring. Muammo takrorlansa, administratorga xabar bering.</span></section>`; }
     if (S.modal) { try { const m = MODALS[S.modal.type]; modal = m ? `<div class="overlay" data-a="close-modal"><div class="modal ${S.modal.wide ? "wide" : ""}" role="dialog" aria-modal="true" data-stop="1">${m(S.modal)}</div></div>` : ""; } catch (e) { console.error(e); S.modal = null; } }

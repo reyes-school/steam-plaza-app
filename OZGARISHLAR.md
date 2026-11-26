@@ -1,3 +1,37 @@
+# Steam Plaza 10-versiya — o‘zgarishlar ro‘yxati
+
+## Bosh admin paneli
+- **Umumiy hisobot**: oylik yoki yillik ko‘rinish (tugma bilan almashadi). Yangi plitkalar: *O‘quvchilar qarzi* va *Kompaniya qarzlari* (yetkazib beruvchilarga qarzlar + to‘lanmagan oyliklar). Yaqinlashayotgan to‘lovlar (byudjet rejasi) shu yerda ko‘rinadi.
+- **Hisobotlar**: *qisqa* va *batafsil*, **PDF** va **Excel** ko‘rinishida; oylik yoki yillik; barcha filiallar yoki bitta filial; maktab, bog‘cha yoki umumiy. Batafsilda har bir kirim (to‘lov), har bir oylik va har bir xarajat, barcha qarzdorlar, kompaniya qarzlari va o‘qituvchilar oyligi chiqadi.
+- **Byudjet va qarzlar**: buxgalterlar oldindan reja qiladi (oylik, ijara, soliq va boshqalar — sana va summa bilan), tizim belgilangan kundan oldin bildirishnoma bilan eslatadi (har kuni ertalab 08:00 da va sahifa ochilganda). Bosh admin hamma rejalarni ko‘radi va tahrirlaydi. Reja va haqiqiy chiqim taqqoslanadi. “Har oy takrorlansin” belgisi bor. *Kompaniya qarzlari* bo‘limida kreditorlar, bo‘lib to‘lash va qoldiq.
+- **Ruxsatlar**: har bir menejer, buxgalter va o‘qituvchi uchun 21 ta funksiya bo‘yicha ruxsat berish yoki cheklash (moliya, hisobot, qarzdorlar, oylik, byudjet, chegirma, o‘quvchilar, o‘qituvchilar, sinflar, yangiliklar, shartnomalar, taomnoma, bog‘cha davomati, dars o‘tish, dars rejalari, faxriy yorliqlar va boshqalar). O‘zgarish darhol kuchga kiradi, “Standartga qaytarish” tugmasi bor.
+- **Sozlamalar**: “Demo ma’lumotlar” bo‘limi olib tashlandi. Yangi: avans foizi va avans/raschot kunlari.
+
+## O‘quvchilar
+- **Qarzdorlar**: har bir qarzdor yonida *Ogohlantirish* tugmasi va *Hammasini ogohlantirish*. Ota-onaga ilova va telefon bildirishnomasi boradi (farzandi, qarz summasi, necha oy). Kim va qachon ogohlantirgani saqlanadi.
+- **Reyting**: oy yoki o‘quv yili bo‘yicha 1–2–3-o‘rin egalariga **faxriy yorliq (PDF)** avtomatik tayyorlanadi: ism-familiya, sinf, a’lo o‘zlashtirgan fanlari (o‘rtacha bahosi bilan), davr. Hammasi bitta PDF’da yoki alohida. Ota-ona farzandi top-3 da bo‘lsa, o‘zi yuklab oladi.
+- **Ota-onalar izohlari**: bosh admin va menejer izohni yashirishi yoki hammaga ko‘rsatishi mumkin (yulduzlar reytingda qoladi).
+- **Shartnomalar**: tuzilgan shartnomani PDF yoki rasm qilib yuklash — tizim raqam, sana, ota-ona, telefon, o‘quvchi, oylik summa va muddatni o‘zi o‘qib to‘ldiradi (lotin va kirill matn; ANTHROPIC_API_KEY bo‘lsa skanerni ham o‘qiydi). Qo‘lda kiritish ham bor. Fayl o‘quvchi hujjatlariga ham qo‘shiladi.
+
+## O‘qituvchilar
+- **Dars rejalari**: mavzularni oldindan kiritish (har qatorda bitta). Har biriga dars jadvalidan keyingi dars sanasi o‘zi qo‘yiladi. Darsni boshlaganda mavzu avtomatik chiqadi: **Yangi dars** — reja davom etadi; **Takrorlash** — qolgan mavzular sanasi keyingi darslarga suriladi.
+- **Uy vazifasi**: har bir o‘quvchiga baho (2–5) va **Hammasi bajardi** tugmasi. Baho ota-onaga ko‘rinadi.
+- **Hammasi keldi** endi bir zumda belgilaydi (oldin har bir o‘quvchi uchun alohida so‘rov ketardi, endi bitta). Barcha tugmalar telefonda tezroq bosiladi.
+- **Bog‘cha davomati**: tarbiyachi va menejer guruhni har kuni belgilaydi (“Hammasi keldi” bilan), oylik hisob jadvali.
+
+## To‘lovlar va oyliklar
+- **Chegirma**: o‘quvchiga doimiy chegirma (foiz yoki summa, sababi bilan) va to‘lov vaqtida bir martalik chegirma. Qarz hisobida avtomatik hisobga olinadi, kirimga qo‘shilmaydi.
+- **Bog‘cha to‘lovi**: oylik yoki **kunlik**. Kunlikda bola kelgan kunlar × bir kunlik narx avtomatik hisoblanadi.
+- **O‘qituvchilar oyligi** (buxgalter paneli): oylik + **bonus** − jarima = hisoblangan; **avans** va **raschot** berish; har bir o‘qituvchi va umumiy: qancha avans berildi, raschotga qancha qoldi, keyingi avansga qancha berish kerak. O‘qituvchi sahifasida oyma-oy tarix.
+- Buxgalterlar ham qisqa va batafsil hisobotni PDF va Excel’da oladi (o‘z filiali bo‘yicha).
+
+## Texnik
+- Baza: faqat yangi jadval va ustunlar qo‘shildi (eski ma’lumotlarga tegilmaydi), ilk ishga tushganda avtomatik.
+- Yangi Vercel cron: `/api/cron/daily` (har kuni 08:00, byudjet eslatmalari).
+- `npm test`: barcha eski testlar va yangi funksiyalar uchun 25 ta yangi tekshiruv o‘tdi.
+
+---
+
 # Steam Plaza 4-versiya — o‘zgarishlar ro‘yxati
 
 ## 1. Har bir rol uchun demo hisob

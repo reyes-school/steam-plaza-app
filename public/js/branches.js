@@ -3,7 +3,7 @@
 import {
   S, VIEWS, ACTIONS, SUBMITS, MODALS, NAV, render, go, post, patch, put, del, run, busy, data, pending, invalidate, toast, openModal, closeModal, modalHead,
   esc, ic, badge, cardHead, empty, field, fv, fill, ava, linkTo, tile, greeting, fmtDay, fmtDate, fmtWhen, fmtMonth, fmtNum, fmtSum, fmtMln, fmtPhone, sName,
-  today, curMonth, addDays, monthShift, ROLE_L, STAFF, FINANCE, SECTION_L, branches, branchName, myScope, fq, scopeBar, user, role, loadMe, settings, periodTimes, hm,
+  today, curMonth, addDays, monthShift, ROLE_L, STAFF, FINANCE, SECTION_L, branches, branchName, myScope, fq, scopeBar, user, role, loadMe, settings, periodTimes, hm, can, seg,
 } from "./core.js";
 import { t as tr } from "./i18n.js";
 
@@ -22,14 +22,16 @@ function sectionRow(label, x, tone) {
     </div></div>`;
 }
 function overviewBody(O, { finance = true } = {}) {
-  const T = O.total;
+  const T = O.total, per = O.year ? `${O.year} yil` : fmtMonth(O.month);
   const totals = `<div class="tiles">
-      ${finance ? tile({ icon: "wallet", label: `Kirim · ${fmtMonth(O.month)}`, value: money(T.income), tone: "green", route: "ledger" }) : ""}
+      ${finance ? tile({ icon: "wallet", label: `Kirim · ${per}`, value: money(T.income), tone: "green", route: "ledger" }) : ""}
       ${finance ? tile({ icon: "receipt", label: "Chiqim", value: money(T.out), tone: "yellow", route: "ledger" }) : ""}
       ${finance ? tile({ icon: "chart", label: "Sof foyda", value: money(T.profit), tone: T.profit < 0 ? "rose" : "sky", route: "reports" }) : ""}
       ${tile({ icon: "users", label: "O‘quvchi va bolalar", value: String(T.students), tone: "mint", route: "students" })}
-      ${tile({ icon: "card", label: `Qarzdorlik (${T.debtors} ta)`, value: money(T.debt), tone: "rose", route: "debts" })}
-    </div>`;
+      ${tile({ icon: "card", label: `O‘quvchilar qarzi (${T.debtors} ta)`, value: money(T.debt), tone: "rose", route: "debts" })}
+      ${finance && O.companyDebt ? tile({ icon: "target", label: "Kompaniya qarzlari", value: money(O.companyDebt.total), tone: O.companyDebt.total ? "yellow" : "sky", route: can("budget") ? "budget" : "home" }) : ""}
+    </div>
+    ${finance && O.companyDebt && O.companyDebt.total ? `<span class="xs muted">Kompaniya qarzlari: yetkazib beruvchi va boshqalarga ${fmtSum(O.companyDebt.credit)}, to‘lanmagan oyliklar ${fmtSum(O.companyDebt.unpaid)}${T.discounts ? ` · Berilgan chegirmalar: ${fmtSum(T.discounts)}` : ""}</span>` : ""}`;
   const bySec = `<section class="card">${cardHead("Maktab va bog‘cha — umumiy")}${Object.entries(O.bySection).map(([k, x]) => sectionRow(SECTION_L[k], x, k === "school" ? "green" : "orange")).join("")}
       ${O.central && O.central.out ? `<span class="xs muted">Markaziy (filialga biriktirilmagan) xarajatlar: <b>${fmtSum(O.central.out)}</b></span>` : ""}</section>`;
   const perBranch = O.branches.map((b) => `<section class="card branch-card">
@@ -45,22 +47,34 @@ function overviewBody(O, { finance = true } = {}) {
 }
 ACTIONS["br-open"] = (el) => { S.ui.fb = el.dataset.v; S.ui.fs = ""; invalidate("/"); go(el.dataset.r); };
 
+/** Planned payments due within 7 days (or overdue), for the bosh admin and accountants. */
+function budgetAlert() {
+  if (!can("budget")) return "";
+  const list = data("/budget/upcoming");
+  if (!list?.length) return "";
+  const t = today(), late = list.filter((p) => p.due_date < t).length;
+  return `<section class="card" style="border-color:var(--gold)">${cardHead(`Yaqinlashayotgan to‘lovlar (byudjet rejasi)${late ? ` · ${late} tasi muddati o‘tgan` : ""}`, linkTo("Barchasi →", "budget"))}<div class="list">${list.slice(0, 6).map((p) => `<button type="button" class="row" style="border:0;background:transparent;width:100%;text-align:left" data-a="go" data-r="budget"><span class="avatar" style="background:${p.due_date < t ? "var(--bad-soft)" : "var(--warn-soft)"};color:${p.due_date < t ? "var(--bad)" : "var(--warn)"}">${ic("clock", 16)}</span><div class="col grow"><b class="small">${esc(p.title)}</b><span class="xs muted">${esc(p.category)}${myScope() === null ? " · " + esc(p.branch_name || "markaziy") : ""} · ${p.due_date === t ? "bugun" : fmtDay(p.due_date)}</span></div><b class="num">${fmtNum(p.amount)}</b></button>`).join("")}</div></section>`;
+}
 VIEWS["owner:home"] = {
   title: "Bosh sahifa", noHead: true,
   render() {
-    const m = S.ui.ovMonth || curMonth();
-    const O = data("/reports/overview?month=" + m), d = data("/dashboard");
-    const head = `${greeting(user().name)}<div class="row wrap between" style="gap:8px"><h2 style="font-size:20px">Umumiy hisobot</h2>
-      <select class="input" style="width:auto" data-f="ovMonth" aria-label="Oy">${monthsBack(12).map((x) => `<option value="${x}" ${x === m ? "selected" : ""}>${fmtMonth(x)}</option>`).join("")}</select></div>`;
-    if (O === undefined) return head + pending("/reports/overview?month=" + m);
+    const kind = S.ui.ovKind || "month";
+    const m = S.ui.ovMonth || curMonth(), y = S.ui.ovYear || today().slice(0, 4);
+    const path = kind === "year" ? "/reports/overview?year=" + y : "/reports/overview?month=" + m;
+    const O = data(path), d = data("/dashboard");
+    const head = `${greeting(user().name)}<div class="row wrap between" style="gap:8px"><h2 style="font-size:20px">Umumiy hisobot</h2><div class="row wrap" style="gap:8px">${seg("ovKind", kind, [["month", "Oylik"], ["year", "Yillik"]])}
+      ${kind === "year" ? `<select class="input" style="width:auto" data-f="ovYear" aria-label="Yil">${[0, 1, 2].map((i) => String(Number(today().slice(0, 4)) - i)).map((v) => `<option ${v === y ? "selected" : ""}>${v}</option>`).join("")}</select>` : `<select class="input" style="width:auto" data-f="ovMonth" aria-label="Oy">${monthsBack(12).map((x) => `<option value="${x}" ${x === m ? "selected" : ""}>${fmtMonth(x)}</option>`).join("")}</select>`}
+      ${can("reports") ? `<button type="button" class="btn sec sm" data-a="go" data-r="reports">${ic("download", 15)} PDF / Excel</button>` : ""}</div></div>`;
+    if (O === undefined) return head + pending(path);
     const c = d?.counts;
     if (c) S.me.badges = { unlocks: c.unlocks };
     const alerts = c ? `${c.unlocks ? `<button type="button" class="doc-row" style="border:0;background:var(--warn-soft);color:var(--warn);text-align:left" data-a="go" data-r="unlocks">${ic("key", 18)}<b class="grow">${c.unlocks} ta o‘qituvchi tahrirlash uchun ruxsat so‘ramoqda</b>${ic("chevron", 16)}</button>` : ""}
       ${c.absences ? `<button type="button" class="doc-row" style="border:0;background:var(--info-soft);color:var(--info);text-align:left" data-a="go" data-r="absences">${ic("bell", 18)}<b class="grow">Bugun ${c.absences} ta o‘quvchi kelmasligi haqida ota-onalar xabar bergan</b>${ic("chevron", 16)}</button>` : ""}` : "";
-    return head + alerts + overviewBody(O, { finance: role() === "owner" || FINANCE.includes(role()) }) + (role() === "owner" && !O.total.students ? `<section class="card" style="background:var(--gold-soft);border-color:var(--gold)"><h2>Boshlash</h2><span class="small">${tr("Avval <b>Filiallar</b>ni tekshiring, keyin <b>Sinflar va jadval</b>da har bir filial uchun maktab sinflari va bog‘cha guruhlarini qo‘shing, so‘ng o‘qituvchilar va o‘quvchilarni.")}</span></section>` : "");
+    return head + alerts + budgetAlert() + overviewBody(O, { finance: role() === "owner" || can("finance") || can("reports") }) + (role() === "owner" && !O.total.students ? `<section class="card" style="background:var(--gold-soft);border-color:var(--gold)"><h2>Boshlash</h2><span class="small">${tr("Avval <b>Filiallar</b>ni tekshiring, keyin <b>Sinflar va jadval</b>da har bir filial uchun maktab sinflari va bog‘cha guruhlarini qo‘shing, so‘ng o‘qituvchilar va o‘quvchilarni.")}</span></section>` : "");
   },
 };
 ACTIONS["change:ovMonth"] = (el) => { S.ui.ovMonth = el.value; };
+ACTIONS["change:ovYear"] = (el) => { S.ui.ovYear = el.value; };
 
 /* ================= accountant panel: only their own branch ================= */
 VIEWS["accountant:home"] = {
@@ -75,12 +89,25 @@ VIEWS["accountant:home"] = {
     const b = O.branches[0];
     const top = (debts || []).slice(0, 6);
     return `${head}
-      <div class="tiles">${tile({ icon: "wallet", label: `Kirim · ${fmtMonth(m)}`, value: money(b.total.income), tone: "green", route: "ledger" })}${tile({ icon: "receipt", label: "Chiqim", value: money(b.total.out), tone: "yellow", route: "ledger" })}${tile({ icon: "chart", label: "Sof foyda", value: money(b.total.profit), tone: b.total.profit < 0 ? "rose" : "sky", route: "reports" })}${tile({ icon: "card", label: "Qarzdorlik", value: money(b.total.debt), tone: "rose", route: "debts" })}</div>
+      ${budgetAlert()}
+      <div class="tiles">${tile({ icon: "wallet", label: `Kirim · ${fmtMonth(m)}`, value: money(b.total.income), tone: "green", route: "ledger" })}${tile({ icon: "receipt", label: "Chiqim", value: money(b.total.out), tone: "yellow", route: "ledger" })}${tile({ icon: "chart", label: "Sof foyda", value: money(b.total.profit), tone: b.total.profit < 0 ? "rose" : "sky", route: "reports" })}${tile({ icon: "card", label: "O‘quvchilar qarzi", value: money(b.total.debt), tone: "rose", route: "debts" })}${O.companyDebt ? tile({ icon: "target", label: "Kompaniya qarzlari", value: money(O.companyDebt.total), tone: "lav", route: "budget" }) : ""}</div>
+      ${payrollCard()}
       <section class="card">${cardHead("Maktab va bog‘cha")}${Object.entries(b.sections).map(([k, x]) => sectionRow(SECTION_L[k], x, k === "school" ? "green" : "orange")).join("")}${b.common.out ? `<span class="xs muted">Umumiy xarajatlar: <b>${fmtSum(b.common.out)}</b></span>` : ""}</section>
       <div class="row wrap" style="gap:8px"><button type="button" class="btn" data-a="go" data-r="ledger">${ic("plus", 16)} To‘lov yoki xarajat kiritish</button><button type="button" class="btn sec" data-a="go" data-r="reports">${ic("chart", 16)} Hisobotlar</button></div>
       <section class="card">${cardHead("Eng katta qarzdorlar", linkTo("Barchasi →", "debts"))}<div class="list">${top.map((x) => `<button type="button" class="row" style="border:0;background:transparent;width:100%;text-align:left" data-a="go" data-r="student-${x.id}"><div class="col grow"><b class="small">${esc(x.last_name + " " + x.first_name)}</b><span class="xs muted">${esc(x.class_name || "")} · ${SECTION_L[x.section] || ""} · ${esc(x.parent_name || "")} ${fmtPhone(x.parent_phone)}</span></div><b class="neg num">${fmtNum(x.debt)}</b></button>`).join("") || empty(debts === undefined ? "Yuklanmoqda…" : "Qarzdorlar yo‘q")}</div></section>`;
   },
 };
+
+function payrollCard() {
+  if (!can("payroll")) return "";
+  const P = data("/payroll?month=" + curMonth());
+  if (!P) return "";
+  const T = P.totals;
+  return `<section class="card">${cardHead(`O‘qituvchilar oyligi · ${fmtMonth(curMonth())}`, linkTo("Batafsil →", "payroll"))}<div class="row wrap" style="gap:10px">
+    <div class="stat" style="background:var(--accent-soft)"><span class="small muted">Hisoblangan</span><span class="v">${money(T.accrued)}</span></div>
+    <div class="stat" style="background:var(--gold-soft)"><span class="small muted">Avans berildi</span><span class="v">${money(T.advance)}</span><span class="xs">yana ${money(T.advanceDue)} berish kerak</span></div>
+    <div class="stat" style="background:var(--bad-soft)"><span class="small muted">Raschotga qoladi</span><span class="v">${money(T.remaining)}</span></div></div></section>`;
+}
 
 /* ================= branches management (bosh admin) ================= */
 VIEWS["owner:branches"] = {

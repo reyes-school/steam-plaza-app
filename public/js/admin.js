@@ -3,15 +3,17 @@ import {
   S, VIEWS, ACTIONS, SUBMITS, MODALS, NAV, render, go, api, post, patch, del, put, run, busy, data, pending, invalidate, toast, openModal, closeModal, modalHead,
   esc, ic, badge, seg, pills, cardHead, empty, bar, field, fv, fill, starsHtml, rankMark, avgColor, ava, avaEdit, fileBox, fileLinks, pdfBtn, uploadFile,
   fmtDay, fmtDate, fmtWhen, fmtMonth, fmtNum, fmtSum, fmtMln, fmtAvg, fmtPhone, hm, sName, today, curMonth, addDays, monthShift, wdOf, WD, WDS, MONTHS_S,
-  ROLE_L, ADMINS, STAFF, FINANCE, SECTION_L, branches, branchName, myScope, fq, scopeBar, genPassword, user, role, settings, periodTimes, tzNow, loadMe, linkTo, pickAndUpload, celebrateOnce, confetti, CUP, mondayOf, greeting, tile, banner,
+  ROLE_L, ADMINS, STAFF, FINANCE, SECTION_L, branches, branchName, myScope, fq, scopeBar, genPassword, user, role, settings, periodTimes, tzNow, loadMe, linkTo, pickAndUpload, celebrateOnce, confetti, CUP, mondayOf, greeting, tile, banner, can, download, effFee,
 } from "./core.js";
 import { postCard } from "./common.js";
+import { permissionsPanel } from "./v10.js";
 
-NAV.owner = [["home", "Umumiy hisobot", "grid"], ["reports", "Hisobotlar", "chart"], ["ledger", "Kirim-chiqim", "wallet"], ["students", "O‘quvchilar", "users"], ["branches", "Filiallar", "school"], ["teachers", "O‘qituvchilar", "user"], ["classes", "Sinflar va jadval", "calendar"], ["absences", "Kelmaslik xabarlari", "bell"],
-  ["debts", "Qarzdorlar", "card"], ["ratings", "Reyting", "trophy"], ["news", "Yangiliklar", "news"], ["contracts", "Shartnomalar", "file"], ["menu", "Taomnoma", "food"], ["unlocks", "Ruxsatlar", "key"], ["people", "Foydalanuvchilar", "users"], ["audit", "Harakatlar jurnali", "key"], ["settings", "Sozlamalar", "settings"]];
-NAV.manager = [["home", "Bosh sahifa", "grid"], ["students", "O‘quvchilar", "users"], ["teachers", "O‘qituvchilar", "user"], ["classes", "Sinflar va jadval", "calendar"], ["ratings", "Reyting", "trophy"], ["news", "Yangiliklar", "news"],
-  ["absences", "Kelmaslik xabarlari", "bell"], ["contracts", "Shartnomalar", "file"], ["debts", "Qarzdorlar", "card"], ["menu", "Taomnoma", "food"], ["unlocks", "Ruxsatlar", "key"], ["people", "Ota-onalar", "users"], ["settings", "Sozlamalar", "settings"]];
-NAV.accountant = [["home", "Bosh sahifa", "grid"], ["ledger", "Kirim-chiqim", "wallet"], ["debts", "Qarzdorlar", "card"], ["reports", "Hisobotlar", "chart"], ["contracts", "Shartnomalar", "file"], ["students", "O‘quvchilar", "users"], ["teachers", "O‘qituvchilar", "user"], ["news", "Yangiliklar", "news"]];
+NAV.owner = [["home", "Umumiy hisobot", "grid"], ["reports", "Hisobotlar", "chart"], ["ledger", "Kirim-chiqim", "wallet"], ["payroll", "O‘qituvchilar oyligi", "receipt"], ["budget", "Byudjet va qarzlar", "target"], ["students", "O‘quvchilar", "users"], ["branches", "Filiallar", "school"], ["teachers", "O‘qituvchilar", "user"], ["classes", "Sinflar va jadval", "calendar"], ["kg", "Bog‘cha davomati", "baby"], ["absences", "Kelmaslik xabarlari", "bell"],
+  ["debts", "Qarzdorlar", "card"], ["ratings", "Reyting", "trophy"], ["news", "Yangiliklar", "news"], ["contracts", "Shartnomalar", "file"], ["menu", "Taomnoma", "food"], ["unlocks", "Ruxsatlar", "shield"], ["people", "Foydalanuvchilar", "users"], ["audit", "Harakatlar jurnali", "key"], ["settings", "Sozlamalar", "settings"]];
+NAV.manager = [["home", "Bosh sahifa", "grid"], ["students", "O‘quvchilar", "users"], ["teachers", "O‘qituvchilar", "user"], ["classes", "Sinflar va jadval", "calendar", "classes"], ["ratings", "Reyting", "trophy"], ["news", "Yangiliklar", "news"],
+  ["absences", "Kelmaslik xabarlari", "bell"], ["kg", "Bog‘cha davomati", "baby", "kg"], ["contracts", "Shartnomalar", "file", "contracts"], ["debts", "Qarzdorlar", "card", "debts"], ["ledger", "Kirim-chiqim", "wallet", "finance"], ["payroll", "O‘qituvchilar oyligi", "receipt", "payroll"], ["budget", "Byudjet va qarzlar", "target", "budget"], ["reports", "Hisobotlar", "chart", "reports"],
+  ["menu", "Taomnoma", "food", "menu"], ["unlocks", "Tahrirlash so‘rovlari", "key", "unlocks"], ["people", "Ota-onalar", "users", "people"], ["settings", "Sozlamalar", "settings"]];
+NAV.accountant = [["home", "Bosh sahifa", "grid"], ["ledger", "Kirim-chiqim", "wallet", "finance"], ["payroll", "O‘qituvchilar oyligi", "receipt", "payroll"], ["budget", "Byudjet va qarzlar", "target", "budget"], ["debts", "Qarzdorlar", "card", "debts"], ["reports", "Hisobotlar", "chart", "reports"], ["contracts", "Shartnomalar", "file", "contracts"], ["students", "O‘quvchilar", "users"], ["teachers", "O‘qituvchilar", "user"], ["news", "Yangiliklar", "news"]];
 
 const confirmTwice = (key) => { if (S.ui.confirm === key) { S.ui.confirm = null; return true; } S.ui.confirm = key; toast("Tasdiqlash uchun yana bir marta bosing"); return false; };
 
@@ -42,7 +44,7 @@ VIEWS["admin:home"] = {
     const heroes = ts || tt ? `<section class="card heroes">${cardHead("Maktab qahramonlari", `<button type="button" class="btn sm" data-a="a-cele">${ic("trophy", 16)} Tabriklash</button>`)}<div class="row wrap" style="gap:12px">
       ${ts ? `<button type="button" class="hero-tile" data-a="go" data-r="student-${ts.id}">${ava(ts, 56)}<div class="col"><span class="xs muted">Hafta o‘quvchisi</span><b>${esc(sName(ts))}</b><span class="small">${esc(ts.class_name || "")} · o‘rtacha ${fmtAvg(ts.avg)}</span></div></button>` : ""}
       ${tt ? `<button type="button" class="hero-tile" data-a="go" data-r="teacher-${tt.id}">${ava(tt, 56, "t")}<div class="col"><span class="xs muted">Oyning eng yaxshi o‘qituvchisi</span><b>${esc(tt.name)}</b><span class="small">${fmtAvg(tt.score)} ball · ${tt.open_lessons} ochiq dars</span></div></button>` : ""}</div></section>` : "";
-    const R = FINANCE.includes(role()) ? data("/reports/months" + fq("?")) : null;
+    const R = can("reports") ? data("/reports/months" + fq("?")) : null;
     const ms = R?.months?.slice(-6) || [];
     const prev = ms[ms.length - 2], pct = (a, b) => (a ? Math.round(((b - a) / Math.abs(a)) * 100) : null);
     return `${greeting(user().name)}${scopeBar()}
@@ -65,7 +67,7 @@ VIEWS["admin:home"] = {
         <section class="card">${cardHead("Hafta o‘quvchilari", linkTo("Reyting →", "ratings"))}<div class="col" style="gap:4px">${d.topStudents.map((x, i) => `<button type="button" class="rank-row" style="width:100%;text-align:left;background:transparent" data-a="go" data-r="student-${x.id}">${rankMark(i + 1)}${ava(x, 36)}<div class="col grow"><b class="small">${esc(sName(x))}</b><span class="xs muted">${esc(x.class_name || "")}</span></div><b style="color:${avgColor(x.avg)}">${fmtAvg(x.avg)}</b></button>`).join("") || empty("Bu hafta baholar yo‘q")}</div></section>
         <section class="card">${cardHead("O‘qituvchilar reytingi (oy)", linkTo("Barchasi →", "ratings"))}<div class="col" style="gap:4px">${d.topTeachers.map((x) => `<button type="button" class="rank-row" style="width:100%;text-align:left;background:transparent" data-a="go" data-r="teacher-${x.id}">${rankMark(x.rank)}${ava(x, 36, "t")}<div class="col grow"><b class="small">${esc(x.name)}</b><span class="xs muted">${x.stars != null ? fmtAvg(x.stars) + " ★ · " : ""}${x.open_lessons} ochiq dars</span></div><b>${fmtAvg(x.score)}</b></button>`).join("") || empty("O‘qituvchilar yo‘q")}</div></section>
       </div>
-      ${role() === "owner" && !c.students ? `<section class="card" style="background:var(--gold-soft);border-color:var(--gold)"><h2>Boshlash</h2><span class="small">Tizim bo‘sh. Avval <b>Sinflar va jadval</b> bo‘limida fanlar va sinflarni, keyin o‘qituvchilarni, so‘ng o‘quvchilarni qo‘shing. Sinab ko‘rish uchun <b>Sozlamalar → Demo ma’lumotlar</b>ni yuklashingiz mumkin.</span></section>` : ""}`;
+      ${role() === "owner" && !c.students ? `<section class="card" style="background:var(--gold-soft);border-color:var(--gold)"><h2>Boshlash</h2><span class="small">Tizim bo‘sh. Avval <b>Sinflar va jadval</b> bo‘limida fanlar va sinflarni, keyin o‘qituvchilarni, so‘ng o‘quvchilarni qo‘shing.</span></section>` : ""}`;
   },
 };
 
@@ -91,7 +93,7 @@ ACTIONS["cele-post"] = () => {
 /* ================= students ================= */
 VIEWS["admin:students"] = {
   title: "O‘quvchilar",
-  actions: () => (STAFF.includes(role()) ? `<button type="button" class="btn" data-a="modal" data-m="student-new">${ic("plus", 18)} O‘quvchi qo‘shish</button>` : ""),
+  actions: () => (role() !== "teacher" && can("students") ? `<button type="button" class="btn" data-a="modal" data-m="student-new">${ic("plus", 18)} O‘quvchi qo‘shish</button>` : ""),
   render() {
     const cls = S.ui.stCls || "", q = fv("stq").trim(), status = S.ui.stStatus || "active";
     const path = `/students?status=${status}${cls ? "&class_id=" + cls : ""}${fq()}`;
@@ -103,7 +105,7 @@ VIEWS["admin:students"] = {
     const ql = q.toLowerCase();
     const rows = list.filter((s) => !ql || sName(s).toLowerCase().includes(ql) || (s.parent_phone || "").includes(ql.replace(/\s/g, "")));
     return `${head}<section class="card"><span class="small muted">${rows.length} ta o‘quvchi</span>
-      <div class="list">${rows.map((s) => `<button type="button" class="row" style="border:0;background:transparent;width:100%;text-align:left" data-a="go" data-r="student-${s.id}">${ava(s, 42)}<div class="col grow"><b>${esc(sName(s))}</b><span class="small muted">${esc(s.class_name || "Sinfsiz")}${s.section === "kindergarten" ? " · bog‘cha" : ""}${myScope() === null && s.branch_id ? " · " + esc(branchName(s.branch_id)) : ""}${s.parent_name ? ` · ${esc(s.parent_name)}, ${fmtPhone(s.parent_phone)}` : ""}</span></div>${s.monthly_fee != null && FINANCE.includes(role()) ? `<span class="small muted num">${fmtNum(s.monthly_fee)}</span>` : ""}${ic("chevron", 16)}</button>`).join("") || empty("O‘quvchi topilmadi")}</div></section>`;
+      <div class="list">${rows.map((s) => `<button type="button" class="row" style="border:0;background:transparent;width:100%;text-align:left" data-a="go" data-r="student-${s.id}">${ava(s, 42)}<div class="col grow"><b>${esc(sName(s))}</b><span class="small muted">${esc(s.class_name || "Sinfsiz")}${s.section === "kindergarten" ? " · bog‘cha" : ""}${myScope() === null && s.branch_id ? " · " + esc(branchName(s.branch_id)) : ""}${s.parent_name ? ` · ${esc(s.parent_name)}, ${fmtPhone(s.parent_phone)}` : ""}</span></div>${s.monthly_fee != null && (can("finance") || can("discounts")) ? `<span class="small muted num">${s.billing === "daily" ? fmtNum(s.daily_fee) + "/kun" : fmtNum(s.monthly_fee)}${s.discount_pct || s.discount_sum ? ` <span class="badge gold">${s.discount_pct ? "−" + s.discount_pct + "%" : "−" + fmtNum(s.discount_sum)}</span>` : ""}</span>` : ""}${ic("chevron", 16)}</button>`).join("") || empty("O‘quvchi topilmadi")}</div></section>`;
   },
 };
 ACTIONS["change:stCls"] = (el) => { S.ui.stCls = el.value; };
@@ -113,7 +115,8 @@ MODALS["student-new"] = () => {
   <form class="stack" style="gap:12px" data-submit="student-new">
     <div class="row wrap" style="align-items:flex-start">${field("nlast", "Familiya", { required: true })}${field("nfirst", "Ism", { required: true })}</div>
     <div class="row wrap" style="align-items:flex-start">${field("nbirth", "Tug‘ilgan sana", { type: "date" })}${field("ngender", "Jinsi", { options: [["m", "O‘g‘il"], ["f", "Qiz"]], blank: false })}</div>
-    <div class="row wrap" style="align-items:flex-start">${field("nclass", "Sinf / guruh", { options: classOpts(), required: true })}${field("nfee", "Oylik to‘lov (so‘m)", { mode: "numeric", def: "2000000" })}${field("njoined", "Qabul sanasi", { type: "date", def: today() })}</div>
+    <div class="row wrap" style="align-items:flex-start">${field("nclass", "Sinf / guruh", { options: classOpts(), required: true })}${field("njoined", "Qabul sanasi", { type: "date", def: today() })}</div>
+    ${S.me.classes.find((c) => String(c.id) === fv("nclass"))?.section === "kindergarten" ? `<div class="row wrap" style="align-items:flex-start">${field("nbill", "To‘lov turi", { options: [["monthly", "Oylik"], ["daily", "Kunlik (kelgan kunlari)"]], blank: false, def: "monthly" })}${fv("nbill", "monthly") === "daily" ? field("ndaily", "Bir kunlik to‘lov (so‘m)", { mode: "numeric", def: "100000" }) : field("nfee", "Oylik to‘lov (so‘m)", { mode: "numeric", def: "1500000" })}</div>` : field("nfee", "Oylik to‘lov (so‘m)", { mode: "numeric", def: "2000000" })}
     ${field("naddr", "Manzil")}${field("nprev", "Avvalgi maktab (ko‘chib kelgan bo‘lsa)")}
     <div class="col" style="gap:8px;border-top:1px solid var(--line);padding-top:12px"><div class="row between"><b>Ota-ona</b>${seg("parentMode", existing ? "existing" : "new", [["new", "Yangi"], ["existing", "Mavjud"]])}</div>
       ${existing ? field("npid", "Ota-ona (ro‘yxatdan)", { options: (data("/users?role=parent") || []).map((p) => [p.id, `${p.name} · ${fmtPhone(p.phone)}`]) }) : `<div class="row wrap" style="align-items:flex-start">${field("npname", "F.I.Sh.", { required: true })}${field("npphone", "Telefon", { phone: true, required: true })}</div>
@@ -123,7 +126,8 @@ MODALS["student-new"] = () => {
   </form>`;
 };
 SUBMITS["student-new"] = async () => {
-  const body = { first_name: fv("nfirst"), last_name: fv("nlast"), birth_date: fv("nbirth") || null, gender: fv("ngender", "m"), class_id: fv("nclass"), monthly_fee: fv("nfee", "0"), joined_on: fv("njoined", today()), profile: { address: fv("naddr"), prevSchool: fv("nprev") } };
+  const kg = S.me.classes.find((c) => String(c.id) === fv("nclass"))?.section === "kindergarten", daily = kg && fv("nbill", "monthly") === "daily";
+  const body = { first_name: fv("nfirst"), last_name: fv("nlast"), birth_date: fv("nbirth") || null, gender: fv("ngender", "m"), class_id: fv("nclass"), monthly_fee: daily ? 0 : fv("nfee", kg ? "1500000" : "2000000"), billing: daily ? "daily" : "monthly", daily_fee: daily ? fv("ndaily", "100000") : 0, joined_on: fv("njoined", today()), profile: { address: fv("naddr"), prevSchool: fv("nprev") } };
   if (S.ui.parentMode === "existing") body.parent_id = fv("npid") || null; else body.parent = { name: fv("npname"), phone: fv("npphone"), password: fv("nppass", S.ui.genPass) };
   const s = await run("sn", () => post("/students", body), { ok: "O‘quvchi qo‘shildi", invalidate: ["/students", "/users", "/dashboard", "/ratings"] });
   for (const k of ["nfirst", "nlast", "nbirth", "naddr", "nprev", "npname", "npphone", "nppass"]) S.f[k] = "";
@@ -133,7 +137,7 @@ SUBMITS["student-new"] = async () => {
 /* ================= teachers ================= */
 VIEWS["admin:teachers"] = {
   title: "O‘qituvchilar",
-  actions: () => (STAFF.includes(role()) ? `<button type="button" class="btn" data-a="modal" data-m="teacher-new">${ic("plus", 18)} O‘qituvchi qo‘shish</button>` : ""),
+  actions: () => (can("teachers") ? `<button type="button" class="btn" data-a="modal" data-m="teacher-new">${ic("plus", 18)} O‘qituvchi qo‘shish</button>` : ""),
   render() {
     const list = data("/teachers");
     if (list === undefined) return pending("/teachers");
@@ -186,7 +190,7 @@ ACTIONS["user-active"] = async (el) => {
 
 /* ================= classes, subjects, weekly schedule, bell ================= */
 VIEWS["admin:classes"] = {
-  title: "Sinflar va dars jadvali", roles: ["owner", "manager"],
+  title: "Sinflar va dars jadvali", perm: "classes",
   render() {
     const tab = S.ui.clTab || "schedule";
     return `${seg("clTab", tab, [["schedule", "Haftalik jadval"], ["classes", "Sinflar"], ["subjects", "Fanlar"], ["bell", "Qo‘ng‘iroq vaqtlari"]])}
@@ -279,7 +283,7 @@ ACTIONS["sched-clear"] = async (el) => {
 
 /* ================= users: parents and staff ================= */
 VIEWS["admin:people"] = {
-  title: () => (role() === "owner" ? "Foydalanuvchilar" : "Ota-onalar"), roles: ["owner", "manager"],
+  title: () => (role() === "owner" ? "Foydalanuvchilar" : "Ota-onalar"), perm: "people",
   actions: () => `<button type="button" class="btn" data-a="modal" data-m="user-new">${ic("plus", 18)} ${role() === "owner" ? "Foydalanuvchi qo‘shish" : "Ota-ona qo‘shish"}</button>`,
   render() {
     const tab = role() === "owner" ? S.ui.uTab || "parent" : "parent";
@@ -334,7 +338,7 @@ SUBMITS["user-edit"] = async (form) => {
 /* ================= menu ================= */
 const MEAL_L = { breakfast: "Nonushta", lunch: "Tushlik", snack: "Tamaddi" };
 VIEWS["admin:menu"] = {
-  title: "Taomnoma", roles: ["owner", "manager"],
+  title: "Taomnoma", perm: "menu",
   render() {
     const ref = S.ui.menuRef || today();
     const mon = addDays(ref, wdOf(ref) === 0 ? -6 : 1 - wdOf(ref)), sat = addDays(mon, 5);
@@ -358,43 +362,89 @@ SUBMITS["menu-edit"] = async (form) => { await run("me", () => put("/menu", { da
 
 /* ================= unlock requests ================= */
 VIEWS["admin:unlocks"] = {
-  title: "Tahrirlash ruxsatlari", roles: ["owner", "manager"],
+  title: () => (role() === "owner" ? "Ruxsatlar" : "Tahrirlash ruxsatlari"), perm: "unlocks",
   render() {
+    const top = role() === "owner" ? seg("unTab", S.ui.unTab || "perms", [["perms", "Foydalanuvchilar ruxsatlari"], ["lessons", "Dars tahrirlash so‘rovlari"]]) : "";
+    if (role() === "owner" && (S.ui.unTab || "perms") === "perms") return top + permissionsPanel();
+    return top + unlockRequests();
+  },
+};
+function unlockRequests() {
+  {
     const st = S.ui.unSt || "requested";
     const path = "/unlocks?status=" + st, list = data(path);
     const head = `${seg("unSt", st, [["requested", "Kutilmoqda"], ["approved", "Ruxsat berilgan"], ["denied", "Rad etilgan"]])}<span class="small muted">O‘qituvchi darsni faqat o‘sha kuni tahrirlay oladi. Keyin o‘zgartirish uchun shu yerda ruxsat berasiz — ruxsat shu kun oxirigacha amal qiladi.</span>`;
     if (list === undefined) return head + pending(path);
     return `${head}<section class="card"><div class="list">${list.map((u) => `<div class="row wrap"><div class="col grow"><b>${esc(u.teacher_name)}</b><span class="small muted">${esc(u.class_name)} · ${esc(u.subject)} · ${fmtDay(u.date)}, ${u.period}-soat</span><span class="small">“${esc(u.reason || "")}”</span><span class="xs muted">${fmtWhen(u.created_at)}</span></div>${u.status === "requested" ? `<button type="button" class="btn sm" data-a="unlock" data-v="${u.id}" data-ok="1">Ruxsat berish</button><button type="button" class="btn sec sm" data-a="unlock" data-v="${u.id}" data-ok="0">Rad etish</button>` : badge(u.status === "approved" ? "Ruxsat berilgan" : "Rad etilgan", u.status === "approved" ? "green" : "red")}</div>`).join("") || empty("So‘rovlar yo‘q")}</div></section>`;
-  },
-};
+  }
+}
 ACTIONS.unlock = async (el) => { await run("unl", () => post(`/unlocks/${el.dataset.v}/decide`, { approve: el.dataset.ok === "1" }), { ok: el.dataset.ok === "1" ? "Ruxsat berildi" : "Rad etildi", invalidate: ["/unlocks", "/dashboard"] }); };
 
 /* ================= contracts ================= */
 const CST = { pending: ["Imzolanmagan", "orange"], signed: ["Imzolangan", "green"], ended: ["Tugagan", ""] };
 VIEWS["admin:contracts"] = {
-  title: "Shartnomalar",
-  actions: () => `<button type="button" class="btn" data-a="modal" data-m="contract-new">${ic("plus", 18)} Yangi shartnoma</button>`,
+  title: "Shartnomalar", perm: "contracts",
+  actions: () => `<button type="button" class="btn" data-a="contract-new">${ic("plus", 18)} Yangi shartnoma</button>`,
   render() {
     const list = data("/contracts" + fq("?"));
     if (list === undefined) return scopeBar() + pending("/contracts" + fq("?"));
-    return `${scopeBar()}<section class="card"><span class="small muted">Shartnomaga ota-ona pasporti, metrika va attestat o‘quvchi sahifasidagi “Hujjatlar” bo‘limida yuklanadi.</span>
-      <div class="list">${list.map((c) => `<div class="row wrap"><div class="col grow"><b>${esc(c.student_name)} <span class="muted small">${esc(c.class_name || "")}</span></b><span class="small muted">${esc(c.number)} · ${esc(c.parent_name || "")} · ${fmtDay(c.created_at)} · ${fmtSum(c.monthly)}</span></div>${badge(`Hujjat ${c.docs}/3`, c.docs >= 3 ? "green" : c.docs ? "gold" : "")}${badge(CST[c.status][0], CST[c.status][1])}
+    return `${scopeBar()}<section class="card"><span class="small muted">Tuzilgan shartnomani PDF yoki rasm qilib yuklasangiz, tizim raqam, ota-ona, o‘quvchi, summa va sanalarni o‘zi o‘qib to‘ldiradi — tekshirib saqlaysiz. Hujjat bo‘lmasa, qo‘lda kiritasiz. Ota-ona pasporti, metrika va attestat o‘quvchi sahifasidagi “Hujjatlar”da.</span>
+      <div class="list">${list.map((c) => `<div class="row wrap"><div class="col grow"><b>${esc(c.student_name)} <span class="muted small">${esc(c.class_name || "")}</span></b><span class="small muted">${esc(c.number)} · ${esc(c.parent_name || "")}${c.parent_phone ? " · " + fmtPhone(c.parent_phone) : ""} · ${fmtDay(c.created_at)} · ${fmtSum(c.monthly)}${c.start_date ? ` · ${fmtDate(c.start_date)} — ${fmtDate(c.end_date) || "…"}` : ""}</span></div>${c.file ? `<button type="button" class="btn ghost sm" data-a="file-open" data-v="${esc(c.file.id)}" data-n="${esc(c.file.name)}">${ic("file", 15)} Fayl</button>` : ""}${badge(`Hujjat ${c.docs}/3`, c.docs >= 3 ? "green" : c.docs ? "gold" : "")}${badge(CST[c.status][0], CST[c.status][1])}
         <select class="input" style="width:auto;min-height:38px" data-f="cst${c.id}" aria-label="Holat">${Object.entries(CST).map(([k, v]) => `<option value="${k}" ${k === c.status ? "selected" : ""}>${v[0]}</option>`).join("")}</select>
-        <button type="button" class="btn sec sm" data-a="contract-view" data-v="${c.id}">Matn</button><button type="button" class="btn ghost sm" data-a="go" data-r="student-${c.student_id}">O‘quvchi</button></div>`).join("") || empty("Shartnomalar yo‘q")}</div></section>`;
+        <button type="button" class="btn sec sm" data-a="contract-edit" data-v="${c.id}">${ic("edit", 15)}</button>${c.file ? "" : `<button type="button" class="btn sec sm" data-a="contract-view" data-v="${c.id}">Matn</button>`}<button type="button" class="btn ghost sm" data-a="go" data-r="student-${c.student_id}">O‘quvchi</button></div>`).join("") || empty("Shartnomalar yo‘q")}</div></section>`;
   },
 };
 document.addEventListener("change", async (e) => {
   const f = e.target?.dataset?.f || "";
   if (/^cst\d+$/.test(f)) await run("cst", () => patch("/contracts/" + f.slice(3), { status: e.target.value }), { ok: "Holat yangilandi", invalidate: ["/contracts", "/dashboard"] });
 });
-MODALS["contract-new"] = () => `${modalHead("Yangi shartnoma")}<form class="stack" style="gap:12px" data-submit="contract-new">
-  ${field("ctst", "O‘quvchi", { options: (data("/students?status=active" + fq()) || []).map((s) => [s.id, `${sName(s)} · ${s.class_name || ""}`]) })}
-  ${field("ctpar", "Ota-ona F.I.Sh. (bo‘sh qoldirsangiz, hisobdagi ism olinadi)")}${field("ctfee", "Oylik to‘lov (bo‘sh — o‘quvchi kartasidagi summa)", { mode: "numeric" })}
-  <button type="submit" class="btn" ${busy("ct") ? "disabled" : ""}>Yaratish</button></form>`;
-SUBMITS["contract-new"] = async () => { await run("ct", () => post("/contracts", { student_id: fv("ctst"), parent_name: fv("ctpar"), monthly: fv("ctfee") }), { ok: "Shartnoma yaratildi", invalidate: ["/contracts", "/students/"] }); closeModal(); };
+const CT_FIELDS = ["ctst", "ctno", "ctpar", "ctphone", "ctfee", "ctfrom", "ctto", "ctnote"];
+ACTIONS["contract-new"] = () => { for (const k of CT_FIELDS) S.f[k] = ""; S.files["priv:ct"] = []; S.ui.ctParse = null; openModal({ type: "contract-new" }); };
+ACTIONS["contract-edit"] = (el) => {
+  const c = (data("/contracts" + fq("?")) || []).find((x) => x.id === Number(el.dataset.v)); if (!c) return;
+  fill({ ctst: c.student_id, ctno: c.number, ctpar: c.parent_name, ctphone: c.parent_phone ? c.parent_phone.replace(/^\+998/, "") : "", ctfee: c.monthly, ctfrom: c.start_date, ctto: c.end_date, ctnote: c.note });
+  S.files["priv:ct"] = c.file ? [c.file] : []; S.ui.ctParse = null;
+  openModal({ type: "contract-new", id: c.id });
+};
+MODALS["contract-new"] = (m) => {
+  const P = S.ui.ctParse, tag = (k) => (P?.fields?.[k] ? ' <span class="autotag">avtomatik</span>' : "");
+  const students = data("/students?status=active" + fq()) || [];
+  const file = (S.files["priv:ct"] || [])[0];
+  return `${modalHead(m.id ? "Shartnomani tahrirlash" : "Yangi shartnoma", "PDF yuklang — tizim o‘zi o‘qiydi, yoki qo‘lda kiriting")}
+  <div class="col" style="gap:8px">${file ? fileLinks([file], { priv: true }) : ""}
+    <div class="row wrap" style="gap:8px"><button type="button" class="btn ${file ? "sec" : ""}" data-a="ct-upload" ${busy("up:priv:ct") || P?.status === "reading" ? "disabled" : ""}>${busy("up:priv:ct") ? '<span class="spin" style="width:14px;height:14px"></span>' : ic("upload", 17)} ${file ? "Boshqa fayl yuklash" : "Shartnoma faylini yuklash (PDF / rasm)"}</button>${file ? `<button type="button" class="btn ghost sm" data-a="ct-unfile">Faylni olib tashlash</button>` : ""}</div>
+    ${P?.status === "reading" ? `<div class="doc-row"><span class="spin"></span><b>Shartnoma o‘qilmoqda…</b></div>` : P ? badge(P.how === "ai" ? "Avtomatik o‘qildi — maydonlarni tekshiring" : P.how === "text" ? (Object.keys(P.fields || {}).length ? "PDF matnidan o‘qildi — maydonlarni tekshiring" : "PDF o‘qildi, lekin maydonlar topilmadi — qo‘lda to‘ldiring") : "Fayldan matn o‘qib bo‘lmadi (skaner bo‘lishi mumkin) — qo‘lda to‘ldiring", P.how === "none" ? "orange" : "green") : ""}</div>
+  <form class="stack" style="gap:12px" data-submit="contract-new" data-v="${m.id || ""}">
+    <div class="field"><label for="ctst">O‘quvchi${tag("student_id")} <span style="color:var(--bad)">*</span></label><select class="input" id="ctst" data-f="ctst" ${m.id ? "disabled" : ""}><option value="">— tanlang —</option>${students.map((s) => `<option value="${s.id}" ${String(s.id) === String(fv("ctst")) ? "selected" : ""}>${esc(`${sName(s)} · ${s.class_name || ""}`)}</option>`).join("")}</select></div>
+    <div class="row wrap" style="align-items:flex-start"><div class="field"><label for="ctno">Shartnoma raqami${tag("number")}</label><input class="input" id="ctno" data-f="ctno" placeholder="Bo‘sh — avtomatik" value="${esc(fv("ctno"))}"></div><div class="field"><label for="ctfee">Oylik to‘lov, so‘m${tag("monthly")}</label><input class="input" id="ctfee" data-f="ctfee" inputmode="numeric" placeholder="Bo‘sh — o‘quvchi kartasidagi" value="${esc(fv("ctfee"))}"></div></div>
+    <div class="row wrap" style="align-items:flex-start"><div class="field"><label for="ctpar">Ota-ona F.I.Sh.${tag("parent_name")}</label><input class="input" id="ctpar" data-f="ctpar" value="${esc(fv("ctpar"))}"></div>${field("ctphone", "Ota-ona telefoni", { phone: true })}</div>
+    <div class="row wrap" style="align-items:flex-start"><div class="field"><label for="ctfrom">Boshlanish sanasi${tag("start_date")}</label><input class="input" id="ctfrom" data-f="ctfrom" type="date" value="${esc(fv("ctfrom"))}"></div><div class="field"><label for="ctto">Tugash sanasi${tag("end_date")}</label><input class="input" id="ctto" data-f="ctto" type="date" value="${esc(fv("ctto"))}"></div></div>
+    ${field("ctnote", "Izoh", { area: true, rows: 2 })}
+    <button type="submit" class="btn" ${busy("ct") ? "disabled" : ""}>${m.id ? "Saqlash" : "Shartnomani saqlash"}</button></form>`;
+};
+ACTIONS["ct-unfile"] = () => { S.files["priv:ct"] = []; S.ui.ctParse = null; render(); };
+ACTIONS["ct-upload"] = async () => {
+  const [file] = await pickAndUpload("priv:ct", { accept: "image/*,.pdf" });
+  if (!file) return;
+  S.ui.ctParse = { status: "reading" }; render();
+  try {
+    const r = await post("/contracts/parse", { file_id: file.id });
+    const f = r.fields || {};
+    const set = (k, v) => { if (v != null && v !== "" && !fv(k)) S.f[k] = String(v); };
+    set("ctst", f.student_id); set("ctno", f.number); set("ctpar", f.parent_name); set("ctphone", f.parent_phone ? String(f.parent_phone).replace(/\D/g, "").replace(/^998/, "") : ""); set("ctfee", f.monthly); set("ctfrom", f.start_date || f.date); set("ctto", f.end_date);
+    S.ui.ctParse = { status: "ready", how: r.how, fields: f };
+  } catch (e) { S.ui.ctParse = { status: "ready", how: "none", fields: {} }; toast(e.message); }
+  render();
+};
+SUBMITS["contract-new"] = async (form) => {
+  const body = { student_id: fv("ctst"), number: fv("ctno"), parent_name: fv("ctpar"), parent_phone: fv("ctphone"), monthly: fv("ctfee"), start_date: fv("ctfrom") || null, end_date: fv("ctto") || null, note: fv("ctnote"), file: (S.files["priv:ct"] || [])[0] || null };
+  if (!form.dataset.v && !body.student_id) return toast("O‘quvchini tanlang");
+  await run("ct", () => (form.dataset.v ? patch("/contracts/" + form.dataset.v, body) : post("/contracts", body)), { ok: "Shartnoma saqlandi", invalidate: ["/contracts", "/students/"] });
+  S.ui.ctParse = null; S.files["priv:ct"] = []; closeModal();
+};
 ACTIONS["contract-view"] = (el) => openModal({ type: "contract-text", id: Number(el.dataset.v) });
 MODALS["contract-text"] = (m) => {
-  const c = (data("/contracts") || []).find((x) => x.id === m.id); if (!c) return "";
+  const c = (data("/contracts" + fq("?")) || data("/contracts") || []).find((x) => x.id === m.id); if (!c) return "";
   const sch = settings().school || {};
   const text = `TA’LIM XIZMATLARI SHARTNOMASI № ${c.number}\n${fmtDate(c.created_at)}\n\n${sch.name || "Steam Plaza"} (keyingi o‘rinlarda “Maktab”) bir tomondan, va ${c.parent_name} (keyingi o‘rinlarda “Ota-ona”) ikkinchi tomondan, quyidagilar haqida ushbu shartnomani tuzdilar:\n\n1. Shartnoma predmeti. Maktab ${c.student_name} (${c.class_name || ""} sinf) ga umumiy o‘rta ta’lim xizmatlarini ko‘rsatadi.\n\n2. To‘lov. Oylik to‘lov miqdori ${fmtSum(c.monthly)}. To‘lov har oyning 15-sanasigacha amalga oshiriladi.\n\n3. Tomonlarning majburiyatlari. Maktab dars jadvali, baholar, davomat va to‘lovlar haqidagi ma’lumotni platforma orqali taqdim etadi. Ota-ona to‘lovlarni o‘z vaqtida amalga oshiradi.\n\n4. Muddat. Shartnoma imzolangan kundan boshlab joriy o‘quv yili oxirigacha amal qiladi.\n\nMaktab: ____________          Ota-ona: ${c.parent_name} ____________`;
   S.ui.contractText = text;
@@ -404,14 +454,27 @@ ACTIONS["copy-contract"] = async () => { try { await navigator.clipboard.writeTe
 
 /* ================= debts ================= */
 VIEWS["admin:debts"] = {
-  title: "Qarzdorlar",
+  title: "Qarzdorlar", perm: "debts",
+  actions: () => `<button type="button" class="btn" data-a="warn-all" ${busy("warn") ? "disabled" : ""}>${ic("megaphone", 17)} Hammasini ogohlantirish</button>`,
   render() {
     const list = data("/finance/debts" + fq("?"));
     if (list === undefined) return scopeBar() + pending("/finance/debts" + fq("?"));
-    const total = list.reduce((a, x) => a + x.debt, 0);
+    const total = list.reduce((a, x) => a + x.debt, 0), noParent = list.filter((x) => !x.parent_id).length;
     return `${scopeBar()}<div class="row wrap" style="gap:12px"><div class="stat" style="background:var(--bad-soft)"><span class="small muted">Umumiy qarz</span><span class="v" style="color:var(--bad)">${fmtSum(total)}</span></div><div class="stat" style="background:var(--surface-2)"><span class="small muted">Qarzdor o‘quvchilar</span><span class="v">${list.length}</span></div></div>
-      <section class="card"><span class="xs muted">Qarz = oylik to‘lov × qabul qilingan oydan joriy oygacha bo‘lgan oylar − to‘langan summa</span><div class="list">${list.map((x) => `<button type="button" class="row" style="border:0;background:transparent;width:100%;text-align:left" data-a="go" data-r="student-${x.id}"><div class="col grow"><b>${esc(x.last_name + " " + x.first_name)} <span class="small muted">${esc(x.class_name || "")}${x.section === "kindergarten" ? " · bog‘cha" : ""}${myScope() === null ? " · " + esc(branchName(x.branch_id)) : ""}</span></b><span class="small muted">${esc(x.parent_name || "")} · ${fmtPhone(x.parent_phone)} · oxirgi to‘lov: ${x.last_month ? fmtMonth(x.last_month) : "yo‘q"}</span></div><div class="col" style="align-items:flex-end;gap:0"><b class="neg">${fmtNum(x.debt)}</b><span class="xs muted">${x.monthsOwed} oy</span></div></button>`).join("") || empty("Qarzdorlar yo‘q")}</div></section>`;
+      <section class="card" style="background:var(--surface-2)"><span class="small">${ic("bell", 15)} <b>Ogohlantirish</b> tugmasi ota-onaga ilova va telefon bildirishnomasi yuboradi: farzandi, qarz summasi va necha oy. “Hammasini ogohlantirish” oxirgi 12 soatda ogohlantirilganlarni o‘tkazib yuboradi.${noParent ? ` ${noParent} ta o‘quvchiga ota-ona biriktirilmagan.` : ""}</span></section>
+      <section class="card"><span class="xs muted">Qarz = oylik to‘lov (chegirmadan keyin) × qabul qilingan oydan joriy oygacha bo‘lgan oylar − to‘langan summa. Bog‘chada kunlik to‘lovda — kelgan kunlar × kunlik narx.</span><div class="list">${list.map((x) => `<div class="row wrap"><button type="button" class="row grow" style="border:0;background:transparent;text-align:left;padding:0;min-width:220px" data-a="go" data-r="student-${x.id}"><div class="col grow"><b>${esc(x.last_name + " " + x.first_name)} <span class="small muted">${esc(x.class_name || "")}${x.section === "kindergarten" ? " · bog‘cha" : ""}${myScope() === null ? " · " + esc(branchName(x.branch_id)) : ""}</span></b><span class="small muted">${esc(x.parent_name || "Ota-ona yo‘q")} · ${fmtPhone(x.parent_phone)} · oxirgi to‘lov: ${x.last_month ? fmtMonth(x.last_month) : "yo‘q"}${x.billing === "daily" ? ` · kunlik ${fmtNum(x.fee)}` : ""}</span>${x.warned_at ? `<span class="xs" style="color:var(--warn)">${ic("bell", 11)} Ogohlantirilgan: ${fmtWhen(x.warned_at)}</span>` : ""}</div></button>
+        <div class="col" style="align-items:flex-end;gap:0"><b class="neg">${fmtNum(x.debt)}</b><span class="xs muted">${x.monthsOwed ? x.monthsOwed + " oy" : x.daysOwed + " kun"}</span></div>
+        ${x.parent_id ? `<button type="button" class="btn sec sm" data-a="warn-one" data-v="${x.id}" ${busy("warn" + x.id) ? "disabled" : ""}>${busy("warn" + x.id) ? '<span class="spin" style="width:14px;height:14px"></span>' : ic("bell", 15)} Ogohlantirish</button>` : ""}</div>`).join("") || empty("Qarzdorlar yo‘q")}</div></section>`;
   },
+};
+ACTIONS["warn-one"] = async (el) => {
+  const r = await run("warn" + el.dataset.v, () => post("/finance/debts/warn" + fq("?"), { student_ids: [Number(el.dataset.v)] }), { invalidate: ["/finance/debts"] });
+  if (r) toast("Ota-onaga ogohlantirish yuborildi");
+};
+ACTIONS["warn-all"] = async () => {
+  if (!confirmTwice("warnall")) return;
+  const r = await run("warn", () => post("/finance/debts/warn" + fq("?"), { all: true }), { invalidate: ["/finance/debts"] });
+  if (r) toast(`${r.sent} ta ota-onaga ogohlantirish yuborildi${r.skipped ? `, ${r.skipped} tasi yaqinda ogohlantirilgan` : ""}`);
 };
 
 /* ================= branch / section helpers ================= */
@@ -427,7 +490,7 @@ for (const k of ["fb", "fs"]) ACTIONS["set:" + k] = () => { S.ui.stCls = ""; S.u
 
 /* ================= ledger ================= */
 VIEWS["admin:ledger"] = {
-  title: "Kirim-chiqim", roles: FINANCE,
+  title: "Kirim-chiqim", perm: "finance",
   render() {
     const tab = S.ui.lgTab || "pay";
     const month = S.ui.lgMonth || curMonth();
@@ -439,8 +502,8 @@ VIEWS["admin:ledger"] = {
     if (L === undefined) list = pending("/finance/ledger?month=" + month + fq());
     else {
       const items = [
-        ...L.payments.map((p) => ({ k: "payments", id: p.id, at: p.paid_at, in: true, title: `${p.student_name} · ${fmtMonth(p.month)}`, sub: `O‘quvchi to‘lovi · ${p.method || ""}${p.section ? " · " + SECTION_L[p.section] : ""}${myScope() === null && p.branch_name ? " · " + p.branch_name : ""}${p.note ? " · " + p.note : ""}`, amount: p.amount, receipt: p.receipt })),
-        ...L.salaries.map((x) => ({ k: "salaries", id: x.id, at: x.paid_at, in: false, title: `${x.teacher_name} · ${fmtMonth(x.month)}`, sub: `O‘qituvchi oyligi${x.section ? " · " + SECTION_L[x.section] : ""}${myScope() === null ? " · " + (x.branch_name || "markaziy") : ""}`, amount: x.amount, receipt: x.receipt })),
+        ...L.payments.map((p) => ({ k: "payments", id: p.id, at: p.paid_at, in: true, title: `${p.student_name} · ${fmtMonth(p.month)}`, sub: `O‘quvchi to‘lovi · ${p.method || ""}${p.discount ? " · chegirma " + fmtNum(p.discount) : ""}${p.section ? " · " + SECTION_L[p.section] : ""}${myScope() === null && p.branch_name ? " · " + p.branch_name : ""}${p.note ? " · " + p.note : ""}`, amount: p.amount, receipt: p.receipt })),
+        ...L.salaries.map((x) => ({ k: "salaries", id: x.id, at: x.paid_at, in: false, title: `${x.teacher_name} · ${fmtMonth(x.month)}`, sub: `${x.kind === "advance" ? "Avans" : "O‘qituvchi oyligi (raschot)"}${x.section ? " · " + SECTION_L[x.section] : ""}${myScope() === null ? " · " + (x.branch_name || "markaziy") : ""}`, amount: x.amount, receipt: x.receipt })),
         ...L.expenses.map((e) => ({ k: "expenses", id: e.id, at: e.created_at, in: false, bank: e.source === "bank", title: e.note, sub: `${e.category}${e.section ? " · " + SECTION_L[e.section] : " · umumiy"}${myScope() === null ? " · " + (e.branch_name || "markaziy") : ""}${e.recipient ? " · " + e.recipient : ""}${e.source === "bank" ? " · bank orqali" + (e.doc_no ? " №" + e.doc_no : "") : ""}`, amount: e.amount, receipt: e.receipt })),
       ].sort((a, b) => String(b.at).localeCompare(String(a.at)));
       const inc = items.filter((i) => i.in).reduce((a, i) => a + i.amount, 0), out = items.filter((i) => !i.in).reduce((a, i) => a + i.amount, 0);
@@ -456,28 +519,33 @@ const monthOpts = () => Array.from({ length: 4 }, (_, i) => monthShift(curMonth(
 function payForm() {
   const students = data("/students?status=active" + fq()) || [];
   return `<form class="stack" style="gap:12px" data-submit="pay">
-    ${field("pyst", "O‘quvchi / bola", { options: students.map((s) => [s.id, `${sName(s)} · ${s.class_name || ""}${myScope() === null ? " · " + branchName(s.branch_id) : ""} · ${fmtNum(s.monthly_fee)}`]) })}
-    <div class="row wrap" style="align-items:flex-start">${field("pymonth", "Qaysi oy uchun", { options: monthOpts(), blank: false, def: curMonth() })}${field("pyamt", "Summa (so‘m)", { mode: "numeric", def: String(students.find((s) => String(s.id) === fv("pyst"))?.monthly_fee || "") })}${field("pymethod", "Usul", { options: ["Naqd", "Click", "Payme", "Uzum", "Bank o‘tkazmasi"].map((x) => [x, x]), blank: false })}</div>
-    ${field("pynote", "Izoh (ixtiyoriy)")}${fileBox("priv:rc", { label: "Chek biriktirish", multiple: false, hint: "Rasm yoki PDF, ixtiyoriy" })}
+    ${field("pyst", "O‘quvchi / bola", { options: students.map((s) => [s.id, `${sName(s)} · ${s.class_name || ""}${myScope() === null ? " · " + branchName(s.branch_id) : ""} · ${s.billing === "daily" ? fmtNum(s.daily_fee) + "/kun" : fmtNum(effFee(s))}`]) })}
+    ${(() => { const st = students.find((s) => String(s.id) === fv("pyst")); return st && (st.discount_pct || st.discount_sum) ? `<span class="badge gold" style="align-self:flex-start">${ic("percent", 13)} Doimiy chegirma: ${st.discount_pct ? st.discount_pct + "%" : ""}${st.discount_pct && st.discount_sum ? " + " : ""}${st.discount_sum ? fmtSum(st.discount_sum) : ""}${st.discount_note ? " · " + esc(st.discount_note) : ""} → ${fmtSum(effFee(st))}</span>` : ""; })()}
+    <div class="row wrap" style="align-items:flex-start">${field("pymonth", "Qaysi oy uchun", { options: monthOpts(), blank: false, def: curMonth() })}${field("pyamt", "To‘langan summa (so‘m)", { mode: "numeric", def: String(effFee(students.find((s) => String(s.id) === fv("pyst")) || {}) || "") })}${field("pymethod", "Usul", { options: ["Naqd", "Click", "Payme", "Uzum", "Bank o‘tkazmasi"].map((x) => [x, x]), blank: false })}</div>
+    ${can("discounts") ? `<div class="row wrap" style="align-items:flex-start">${field("pydisc", "Shu oyga chegirma (so‘m, ixtiyoriy)", { mode: "numeric", ph: "0", hint: "Qarzdan ayiriladi, kirimga qo‘shilmaydi" })}</div>` : ""}
+    ${field("pynote", Number(fv("pydisc") || 0) > 0 ? "Chegirma sababi (majburiy)" : "Izoh (ixtiyoriy)", { live: Number(fv("pydisc") || 0) > 0 })}${fileBox("priv:rc", { label: "Chek biriktirish", multiple: false, hint: "Rasm yoki PDF, ixtiyoriy" })}
     <button type="submit" class="btn" style="align-self:flex-start" ${busy("pay") ? "disabled" : ""}>To‘lovni kiritish</button></form>`;
 }
 SUBMITS.pay = async () => {
   const st = (data("/students?status=active" + fq()) || []).find((s) => String(s.id) === fv("pyst"));
-  await run("pay", () => post("/payments", { student_id: fv("pyst"), month: fv("pymonth", curMonth()), amount: fv("pyamt") || st?.monthly_fee, method: fv("pymethod", "Naqd"), note: fv("pynote"), receipt: (S.files["priv:rc"] || [])[0] || null }), { ok: "To‘lov kiritildi", invalidate: ["/finance", "/dashboard", "/reports", "/students/"] });
-  S.f.pyamt = S.f.pynote = ""; S.files["priv:rc"] = []; render();
+  const disc = Number(String(fv("pydisc") || "0").replace(/\D/g, "")) || 0;
+  await run("pay", () => post("/payments", { student_id: fv("pyst"), month: fv("pymonth", curMonth()), amount: fv("pyamt") !== "" ? fv("pyamt") : disc ? 0 : effFee(st || {}), discount: disc, method: fv("pymethod", "Naqd"), note: fv("pynote"), receipt: (S.files["priv:rc"] || [])[0] || null }), { ok: disc ? "To‘lov va chegirma kiritildi" : "To‘lov kiritildi", invalidate: ["/finance", "/dashboard", "/reports", "/students/"] });
+  S.f.pyamt = S.f.pynote = S.f.pydisc = ""; S.files["priv:rc"] = []; render();
 };
 function salaryForm() {
   const teachers = (data("/teachers") || []).filter((t) => t.active);
   const t = teachers.find((x) => String(x.id) === fv("sltid"));
   return `<form class="stack" style="gap:12px" data-submit="salary">
-    <div class="row wrap" style="align-items:flex-start">${field("sltid", "O‘qituvchi", { options: teachers.map((x) => [x.id, x.name]) })}${field("slmonth", "Qaysi oy uchun", { options: monthOpts(), blank: false, def: monthShift(curMonth(), -1) })}${field("slamt", "Summa (so‘m)", { mode: "numeric", def: t?.profile?.salary ? String(t.profile.salary) : "" })}</div>
+    <div class="row wrap" style="align-items:flex-start">${field("sltid", "O‘qituvchi", { options: teachers.map((x) => [x.id, x.name]) })}${field("slkind", "Turi", { options: [["salary", "Oylik (raschot)"], ["advance", "Avans"]], blank: false, def: "salary" })}${field("slmonth", "Qaysi oy uchun", { options: monthOpts(), blank: false, def: fv("slkind", "salary") === "advance" ? curMonth() : monthShift(curMonth(), -1) })}${field("slamt", "Summa (so‘m)", { mode: "numeric", def: t?.profile?.salary ? String(fv("slkind") === "advance" ? Math.round((t.profile.salary * (settings().payroll?.advancePct ?? 40)) / 100) : t.profile.salary) : "" })}</div>
+    <span class="xs muted">${ic("receipt", 13)} Avans, bonus va qolgan raschotni <b>O‘qituvchilar oyligi</b> bo‘limida qulayroq kiritasiz: u yerda kimga qancha qolgani ko‘rinadi.</span>
     <div class="row wrap" style="align-items:flex-start">${placeFields("sl")}</div>
     ${field("slnote", "Izoh (ixtiyoriy)", { ph: "Masalan, avans yoki mukofot" })}${fileBox("priv:rc", { label: "Chek / vedomost biriktirish", multiple: false, hint: "Ixtiyoriy" })}
     <button type="submit" class="btn" style="align-self:flex-start" ${busy("sal") ? "disabled" : ""}>Oylikni kiritish</button></form>`;
 }
 SUBMITS.salary = async () => {
   const t = (data("/teachers") || []).find((x) => String(x.id) === fv("sltid"));
-  await run("sal", () => post("/salaries", { teacher_id: fv("sltid"), month: fv("slmonth", monthShift(curMonth(), -1)), amount: fv("slamt") || t?.profile?.salary, note: fv("slnote"), ...placeBody("sl"), receipt: (S.files["priv:rc"] || [])[0] || null }), { ok: "Oylik kiritildi", invalidate: ["/finance", "/dashboard", "/reports", "/teachers/"] });
+  const adv = fv("slkind", "salary") === "advance";
+  await run("sal", () => post("/salaries", { teacher_id: fv("sltid"), kind: adv ? "advance" : "salary", month: fv("slmonth", adv ? curMonth() : monthShift(curMonth(), -1)), amount: fv("slamt") || (adv ? Math.round(((t?.profile?.salary || 0) * (settings().payroll?.advancePct ?? 40)) / 100) : t?.profile?.salary), note: fv("slnote"), ...placeBody("sl"), receipt: (S.files["priv:rc"] || [])[0] || null }), { ok: adv ? "Avans kiritildi" : "Oylik kiritildi", invalidate: ["/finance", "/dashboard", "/reports", "/teachers/", "/payroll"] });
   S.f.slamt = S.f.slnote = ""; S.files["priv:rc"] = []; render();
 };
 function expenseForm() {
@@ -586,8 +654,7 @@ function dchg(a, b, dir = 1, money = true, compact = false) {
   return `<span class="dl ${cls}">${arrow} ${money ? fmtNum(Math.abs(d)) : Math.abs(d)}${pct !== null ? ` (${d > 0 ? "+" : "−"}${String(Math.abs(pct)).replace(".", ",")}%)` : ""}</span>`;
 }
 VIEWS["admin:reports"] = {
-  title: "Hisobotlar", roles: FINANCE,
-  actions: () => `<div class="row wrap" style="gap:8px">${pdfBtn(`/pdf/report?month=${S.ui.rpA2 || monthShift(curMonth(), -1)}${fq()}`, `hisobot_${S.ui.rpA2 || monthShift(curMonth(), -1)}.pdf`, "Oylik PDF")}${pdfBtn(`/pdf/report?year=${today().slice(0, 4)}${fq()}`, `yillik_${today().slice(0, 4)}.pdf`, "Yillik PDF")}</div>`,
+  title: "Hisobotlar", perm: "reports",
   render() {
     const n = Number(S.ui.rpN || 6);
     const R = data("/reports/months" + fq("?"));
@@ -599,7 +666,7 @@ VIEWS["admin:reports"] = {
     const opt = (v) => done.slice().reverse().map((m) => `<option value="${m.month}" ${m.month === v ? "selected" : ""}>${fmtMonth(m.month)}</option>`).join("");
     const rows = a && b ? [["O‘quvchilar", (m) => m.students, 1, false], ["Kirim", (m) => m.income, 1, true, "total"], ["O‘qituvchilar oyligi", (m) => m.salaries, -1, true], ...R.categories.map((c) => [c, (m) => m.byCat[c] || 0, -1, true, "sub"]), ["Jami chiqim", (m) => m.out, -1, true, "total"], ["Sof foyda", (m) => m.profit, 1, true, "total"]] : [];
     const word = (x, y) => (x === y ? "o‘zgarmadi" : `${x ? Math.abs(Math.round(((y - x) / Math.abs(x)) * 100)) + "% " : ""}${y > x ? "oshdi" : "kamaydi"}`);
-    return `${scopeBar()}<section class="card"><div class="card-head" style="flex-wrap:wrap"><h2>Kirim, chiqim va foyda${S.ui.fb && myScope() === null ? " · " + esc(branchName(S.ui.fb)) : ""}${S.ui.fs ? " · " + SECTION_L[S.ui.fs] : ""}</h2>${seg("rpN", String(n), [["3", "3 oy"], ["6", "6 oy"], ["12", "1 yil"]])}</div>${chartMoney(sel)}</section>
+    return `${scopeBar()}${reportDownloads(done)}<section class="card"><div class="card-head" style="flex-wrap:wrap"><h2>Kirim, chiqim va foyda${S.ui.fb && myScope() === null ? " · " + esc(branchName(S.ui.fb)) : ""}${S.ui.fs ? " · " + SECTION_L[S.ui.fs] : ""}</h2>${seg("rpN", String(n), [["3", "3 oy"], ["6", "6 oy"], ["12", "1 yil"]])}</div>${chartMoney(sel)}</section>
       ${a && b ? `<section class="card"><div class="card-head" style="flex-wrap:wrap;gap:8px"><h2>Ikki oyni solishtirish</h2><div class="row" style="gap:6px"><select class="input" style="width:auto" data-f="rpA">${opt(A)}</select><span class="muted">→</span><select class="input" style="width:auto" data-f="rpB">${opt(Bm)}</select></div></div>
         <div class="doc-row" style="background:var(--accent-soft)">${ic("chart", 18)}<span class="small"><b>${fmtMonth(Bm)}</b> — <b>${fmtMonth(A)}</b>ga nisbatan: kirim ${word(a.income, b.income)}, chiqim ${word(a.out, b.out)}, sof foyda ${b.profit === a.profit ? "o‘zgarmadi" : `${fmtMln(Math.abs(b.profit - a.profit))} so‘mga ${b.profit > a.profit ? "oshdi" : "kamaydi"}`}.</span></div>
         <div class="table-wrap"><table class="tbl"><thead><tr><th></th><th>${fmtMonth(A)}</th><th>${fmtMonth(Bm)}</th><th>O‘zgarish</th></tr></thead><tbody>${rows.map(([l, f, dir, money, cls]) => `<tr class="${cls || ""}"><td>${esc(l)}</td><td>${money ? fmtNum(f(a)) : f(a)}</td><td>${money ? fmtNum(f(b)) : f(b)}</td><td>${dchg(f(a), f(b), dir, money)}</td></tr>`).join("")}</tbody></table></div></section>` : ""}
@@ -608,14 +675,29 @@ VIEWS["admin:reports"] = {
       <section class="card">${cardHead("Chiqimlar tarkibi, mln so‘m")}${chartStack(sel, R.categories)}</section>`;
   },
 };
-for (const k of ["rpA", "rpB"]) ACTIONS["change:" + k] = (el) => { S.ui[k] = el.value; };
+for (const k of ["rpA", "rpB", "rdMonth", "rdYear"]) ACTIONS["change:" + k] = (el) => { S.ui[k] = el.value; };
+/** Download card: period (month / year), short or detailed, PDF or Excel — for the branch / section chosen above. */
+function reportDownloads(done) {
+  const kind = S.ui.rdKind || "month";
+  const months = Array.from({ length: 24 }, (_, i) => monthShift(curMonth(), -i));
+  const m = S.ui.rdMonth || done[done.length - 1]?.month || monthShift(curMonth(), -1), y = S.ui.rdYear || today().slice(0, 4);
+  const q = kind === "year" ? `year=${y}` : `month=${m}`, tag = kind === "year" ? y : m;
+  const where = `${S.ui.fb && myScope() === null ? branchName(S.ui.fb) : myScope() !== null ? branchName(myScope()) : "barcha filiallar"} · ${S.ui.fs ? SECTION_L[S.ui.fs].toLowerCase() : "maktab va bog‘cha"}`;
+  const xbtn = (detail, label) => { const p = `/xlsx/report?${q}${detail ? "&detail=1" : ""}${fq()}`; return `<button type="button" class="btn sec sm" data-a="pdf" data-v="${esc(p)}" data-n="hisobot_${detail ? "batafsil" : "qisqa"}_${tag}.xlsx" ${busy("dl:" + p) ? "disabled" : ""}>${busy("dl:" + p) ? '<span class="spin" style="width:14px;height:14px"></span>' : ic("excel", 16)} ${label}</button>`; };
+  return `<section class="card"><div class="card-head" style="flex-wrap:wrap;gap:8px"><h2>Hisobotni yuklab olish</h2>${seg("rdKind", kind, [["month", "Oylik"], ["year", "Yillik"]])}</div>
+    <div class="row wrap" style="gap:8px;align-items:center">${kind === "year" ? `<select class="input" style="width:auto" data-f="rdYear">${[0, 1, 2].map((i) => String(Number(today().slice(0, 4)) - i)).map((v) => `<option ${v === y ? "selected" : ""}>${v}</option>`).join("")}</select>` : `<select class="input" style="width:auto" data-f="rdMonth">${months.map((v) => `<option value="${v}" ${v === m ? "selected" : ""}>${fmtMonth(v)}</option>`).join("")}</select>`}<span class="small muted">${esc(where)} — yuqoridagi filial va bo‘lim tanlovi bo‘yicha</span></div>
+    <div class="grid" style="--min:250px;gap:10px">
+      <div class="doc-row" style="align-items:flex-start;flex-direction:column;gap:8px"><b>Qisqa hisobot</b><span class="xs muted">Asosiy ko‘rsatkichlar, filial va bo‘limlar, xarajatlar tarkibi, qarzlar, o‘qituvchilar oyligi</span><div class="row wrap" style="gap:6px">${pdfBtn(`/pdf/report?${q}${fq()}`, `hisobot_qisqa_${tag}.pdf`, "PDF")}${xbtn(false, "Excel")}</div></div>
+      <div class="doc-row" style="align-items:flex-start;flex-direction:column;gap:8px"><b>Batafsil hisobot</b><span class="xs muted">Qo‘shimcha: har bir kirim (to‘lov), har bir oylik va har bir xarajat, barcha qarzdorlar</span><div class="row wrap" style="gap:6px">${pdfBtn(`/pdf/report?${q}&detail=1${fq()}`, `hisobot_batafsil_${tag}.pdf`, "PDF")}${xbtn(true, "Excel")}</div></div>
+    </div></section>`;
+}
 
 /* ================= settings ================= */
 VIEWS["admin:settings"] = {
   title: "Sozlamalar", roles: ["owner", "manager"],
   render() {
     const st = settings();
-    if (!S.ui.setFilled) { fill({ ssname: st.school?.name, sssub: st.school?.subtitle, ssphone: st.school?.phone, ssaddr: st.school?.address, sscats: (st.expenseCategories || []).join("\n"), ssw: st.teacherRating?.starsWeight, sstarget: st.teacherRating?.openLessonTarget }); S.ui.setFilled = true; }
+    if (!S.ui.setFilled) { fill({ ssname: st.school?.name, sssub: st.school?.subtitle, ssphone: st.school?.phone, ssaddr: st.school?.address, sscats: (st.expenseCategories || []).join("\n"), ssw: st.teacherRating?.starsWeight, sstarget: st.teacherRating?.openLessonTarget, sspct: st.payroll?.advancePct ?? 40, ssaday: st.payroll?.advanceDay ?? 15, sssday: st.payroll?.settleDay ?? 5 }); S.ui.setFilled = true; }
     return `<div class="grid" style="--min:340px">
       <section class="card"><h2>Maktab ma’lumotlari</h2><span class="xs muted">PDF hisobotlar va sahifa sarlavhasida ko‘rinadi</span>
         <form class="stack" style="gap:12px" data-submit="set-school">${field("ssname", "Nomi")}${field("sssub", "Qisqa tavsif")}${field("ssphone", "Telefon")}${field("ssaddr", "Manzil")}<button type="submit" class="btn" ${busy("ss") ? "disabled" : ""}>Saqlash</button></form></section>
@@ -623,17 +705,13 @@ VIEWS["admin:settings"] = {
       <section class="card"><h2>O‘qituvchilar reytingi</h2>
         <form class="stack" style="gap:12px" data-submit="set-rating">${field("ssw", "Ota-onalar bahosining ulushi (%)", { mode: "numeric", hint: "Qolgan qismi — ochiq darslar soni" })}${field("sstarget", "Oyiga nechta ochiq dars to‘liq ball beradi", { mode: "numeric" })}<button type="submit" class="btn" ${busy("sr") ? "disabled" : ""}>Saqlash</button></form></section>
       ${role() === "owner" ? `<section class="card"><h2>Xarajat turlari</h2><form class="stack" style="gap:12px" data-submit="set-cats">${field("sscats", "Har bir qatorda bitta tur", { area: true, rows: 6 })}<button type="submit" class="btn" ${busy("sc2") ? "disabled" : ""}>Saqlash</button></form></section>
-      ${S.me.demo ? `<section class="card" style="border-color:var(--gold)"><h2>Demo ma’lumotlar</h2><span class="small muted">Sinab ko‘rish uchun 4 sinf, 8 o‘qituvchi, 48 o‘quvchi, 3 haftalik darslar va to‘lovlar yuklanadi. Barcha demo hisoblar paroli: <b>demo1234</b> (o‘qituvchi: +998 90 700 10 01 — oyning eng yaxshi o‘qituvchisi; ota-ona: +998 91 500 00 00 — farzandi sinfda 1-o‘rinda; menejer: +998 90 700 00 01; buxgalter: +998 90 700 00 02). Haqiqiy ishga tushirishdan oldin o‘chirib tashlang.</span>
-        <div class="row wrap" style="gap:8px"><button type="button" class="btn" data-a="demo" data-v="load" ${busy("demo") ? "disabled" : ""}>Demo ma’lumotlarni yuklash</button><button type="button" class="btn sec" style="color:var(--bad)" data-a="demo" data-v="clear" ${busy("demo") ? "disabled" : ""}>Demo ma’lumotlarni o‘chirish</button></div></section>` : `<section class="card"><h2>Demo ma’lumotlar</h2><span class="small muted">Production rejimida demo yuklash o‘chirilgan. Avval yuklangan demo bo‘lsa, o‘chirib tashlang: demo hisoblar bilan kirish allaqachon bloklangan.</span><button type="button" class="btn sec" style="color:var(--bad);align-self:flex-start" data-a="demo" data-v="clear">Demo ma’lumotlarni o‘chirish</button></section>`}` : ""}
+      <section class="card"><h2>O‘qituvchilar oyligi</h2><span class="xs muted">Avans oylikning necha foizi bo‘lishi va qaysi sanalarda berilishi. “O‘qituvchilar oyligi” bo‘limida keyingi avans shu asosda hisoblanadi.</span>
+        <form class="stack" style="gap:12px" data-submit="set-payroll"><div class="row wrap" style="align-items:flex-start">${field("sspct", "Avans, % oylikdan", { mode: "numeric" })}${field("ssaday", "Avans kuni (oyning)", { mode: "numeric" })}${field("sssday", "Raschot kuni (keyingi oyning)", { mode: "numeric" })}</div><button type="submit" class="btn" ${busy("sp") ? "disabled" : ""}>Saqlash</button></form></section>` : ""}
     </div>`;
   },
 };
 SUBMITS["set-school"] = async () => { await run("ss", () => put("/settings/school", { value: { name: fv("ssname"), subtitle: fv("sssub"), phone: fv("ssphone"), address: fv("ssaddr") } }), { ok: "Saqlandi" }); await loadMe(); render(); };
 SUBMITS["set-rating"] = async () => { await run("sr", () => put("/settings/teacherRating", { value: { starsWeight: fv("ssw"), openLessonTarget: fv("sstarget") } }), { ok: "Saqlandi", invalidate: ["/ratings", "/dashboard"] }); await loadMe(); render(); };
 SUBMITS["set-cats"] = async () => { await run("sc2", () => put("/settings/expenseCategories", { value: fv("sscats").split("\n").map((x) => x.trim()).filter(Boolean) }), { ok: "Saqlandi", invalidate: ["/reports"] }); await loadMe(); render(); };
-ACTIONS.demo = async (el) => {
-  if (!confirmTwice("demo" + el.dataset.v)) return;
-  await run("demo", () => post("/admin/demo", { action: el.dataset.v }), { ok: el.dataset.v === "load" ? "Demo ma’lumotlar yuklandi" : "Demo ma’lumotlar o‘chirildi", invalidate: ["/"] });
-  await loadMe(); render();
-};
+SUBMITS["set-payroll"] = async () => { await run("sp", () => put("/settings/payroll", { value: { advancePct: fv("sspct"), advanceDay: fv("ssaday"), settleDay: fv("sssday") } }), { ok: "Saqlandi", invalidate: ["/payroll"] }); await loadMe(); render(); };
 export { postCard };
