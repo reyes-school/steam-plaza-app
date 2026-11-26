@@ -676,7 +676,7 @@ VIEWS["admin:reports"] = {
   },
 };
 for (const k of ["rpA", "rpB", "rdMonth", "rdYear"]) ACTIONS["change:" + k] = (el) => { S.ui[k] = el.value; };
-for (const k of ["rdB", "rdS"]) ACTIONS["set:" + k] = () => {};
+for (const k of ["rdB", "rdS", "rdF", "rdD"]) ACTIONS["set:" + k] = () => {};
 /** Download card: pick short/detailed and PDF/Excel, then a dialog asks period, branch and school / kindergarten. */
 function reportDownloads() {
   const btn = (f, d) => `<button type="button" class="btn sec sm" data-a="rep-open" data-f="${f}" data-d="${d}">${ic(f === "pdf" ? "download" : "excel", 16)} ${f === "pdf" ? "PDF" : "Excel"}</button>`;
@@ -689,10 +689,13 @@ function reportDownloads() {
 ACTIONS["rep-open"] = (el) => {
   S.ui.rdB = myScope() === null ? S.ui.fb || "" : String(myScope());
   S.ui.rdS = S.ui.fs || "";
-  openModal({ type: "rep-dl", extra: `${el.dataset.f}:${el.dataset.d}` });
+  S.ui.rdF = el.dataset.f || "pdf"; S.ui.rdD = el.dataset.d || "0";
+  if (el.dataset.k === "year") { S.ui.rdKind = "year"; if (el.dataset.y) S.ui.rdYear = el.dataset.y; }
+  else if (el.dataset.k === "month") { S.ui.rdKind = "month"; if (el.dataset.m) S.ui.rdMonth = el.dataset.m; }
+  openModal({ type: "rep-dl" });
 };
-MODALS["rep-dl"] = (m) => {
-  const [f, d] = m.extra.split(":"), detail = d === "1";
+MODALS["rep-dl"] = () => {
+  const f = S.ui.rdF || "pdf", detail = S.ui.rdD === "1";
   const kind = S.ui.rdKind || "month";
   const months = Array.from({ length: 24 }, (_, i) => monthShift(curMonth(), -i));
   const mo = S.ui.rdMonth || monthShift(curMonth(), -1), y = S.ui.rdYear || today().slice(0, 4);
@@ -702,12 +705,13 @@ MODALS["rep-dl"] = (m) => {
   const where = [myScope() !== null ? branchName(myScope()) : b ? branchName(b) : "barcha filiallar", sec ? SECTION_L[sec].toLowerCase() : "maktab va bog‘cha"].join("_").replace(/\s+/g, "-");
   const name = `hisobot_${detail ? "batafsil" : "qisqa"}_${kind === "year" ? y : mo}_${where}.${f === "pdf" ? "pdf" : "xlsx"}`;
   const dl = busy("dl:" + path);
-  return `${modalHead(`${detail ? "Batafsil" : "Qisqa"} hisobot · ${f === "pdf" ? "PDF" : "Excel"}`, "Qaysi hisobotni olishni tanlang")}
+  return `${modalHead("Hisobotni yuklab olish", "Qaysi hisobotni olishni tanlang")}
+    <div class="row wrap" style="gap:16px"><div class="col" style="gap:6px"><b class="small">Turi</b>${seg("rdD", detail ? "1" : "0", [["0", "Qisqa"], ["1", "Batafsil"]])}</div><div class="col" style="gap:6px"><b class="small">Format</b>${seg("rdF", f, [["pdf", "PDF"], ["xlsx", "Excel"]])}</div></div>
     <div class="col" style="gap:6px"><b class="small">Davr</b><div class="row wrap" style="gap:8px">${seg("rdKind", kind, [["month", "Oylik"], ["year", "Yillik"]])}
       ${kind === "year" ? `<select class="input" style="width:auto" data-f="rdYear">${[0, 1, 2].map((i) => String(Number(today().slice(0, 4)) - i)).map((v) => `<option ${v === y ? "selected" : ""}>${v}</option>`).join("")}</select>` : `<select class="input" style="width:auto" data-f="rdMonth">${months.map((v) => `<option value="${v}" ${v === mo ? "selected" : ""}>${fmtMonth(v)}</option>`).join("")}</select>`}</div></div>
     <div class="col" style="gap:6px"><b class="small">Filial</b>${myScope() === null ? pills("rdB", b, [["", "Barcha filiallar (umumiy)"], ...branches().map((x) => [String(x.id), x.name])]) : `<span class="badge">${ic("school", 14)} ${esc(branchName(myScope()))}</span>`}</div>
     <div class="col" style="gap:6px"><b class="small">Bo‘lim</b>${pills("rdS", sec, [["", "Maktab va bog‘cha (umumiy)"], ["school", "Faqat maktab"], ["kindergarten", "Faqat bog‘cha"]])}</div>
-    <div class="doc-row" style="background:var(--accent-soft)">${ic("file", 18)}<span class="small">${esc(kind === "year" ? y + " yil" : fmtMonth(mo))} · ${esc(myScope() !== null ? branchName(myScope()) : b ? branchName(b) : "barcha filiallar")} · ${esc(sec ? SECTION_L[sec] : "maktab va bog‘cha")}</span></div>
+    <div class="doc-row" style="background:var(--accent-soft)">${ic("file", 18)}<span class="small row wrap" style="gap:4px"><span>${detail ? "Batafsil" : "Qisqa"}</span><span>·</span><span>${f === "pdf" ? "PDF" : "Excel"}</span><span>·</span><span>${esc(kind === "year" ? y + " yil" : fmtMonth(mo))}</span><span>·</span><span>${esc(myScope() !== null ? branchName(myScope()) : b ? branchName(b) : "Barcha filiallar")}</span><span>·</span><span>${esc(sec ? SECTION_L[sec] : "Maktab va bog‘cha")}</span></span></div>
     <button type="button" class="btn" data-a="pdf" data-v="${esc(path)}" data-n="${esc(name)}" ${dl ? "disabled" : ""}>${dl ? '<span class="spin" style="width:16px;height:16px"></span> Tayyorlanmoqda…' : `${ic("download", 17)} Yuklab olish`}</button>`;
 };
 

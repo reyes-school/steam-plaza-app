@@ -64,7 +64,7 @@ VIEWS["owner:home"] = {
     const O = data(path), d = data("/dashboard");
     const head = `${greeting(user().name)}<div class="row wrap between" style="gap:8px"><h2 style="font-size:20px">Umumiy hisobot</h2><div class="row wrap" style="gap:8px">${seg("ovKind", kind, [["month", "Oylik"], ["year", "Yillik"]])}
       ${kind === "year" ? `<select class="input" style="width:auto" data-f="ovYear" aria-label="Yil">${[0, 1, 2].map((i) => String(Number(today().slice(0, 4)) - i)).map((v) => `<option ${v === y ? "selected" : ""}>${v}</option>`).join("")}</select>` : `<select class="input" style="width:auto" data-f="ovMonth" aria-label="Oy">${monthsBack(12).map((x) => `<option value="${x}" ${x === m ? "selected" : ""}>${fmtMonth(x)}</option>`).join("")}</select>`}
-      ${can("reports") ? `<button type="button" class="btn sec sm" data-a="go" data-r="reports">${ic("download", 15)} PDF / Excel</button>` : ""}</div></div>`;
+      ${can("reports") ? `<button type="button" class="btn sec sm" data-a="rep-open" data-k="${kind}" data-m="${m}" data-y="${y}">${ic("download", 15)} PDF / Excel</button>` : ""}</div></div>`;
     if (O === undefined) return head + pending(path);
     const c = d?.counts;
     if (c) S.me.badges = { unlocks: c.unlocks };

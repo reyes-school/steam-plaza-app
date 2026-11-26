@@ -1387,5 +1387,7 @@ export const RU = {
 "Yuklab olish": "Скачать",
 "Tayyorlanmoqda…": "Готовится…",
 "Davr": "Период",
-"Tugmani bosgach, davr, filial va bo‘limni (maktab / bog‘cha) tanlaysiz.": "После нажатия выберите период, филиал и отделение (школа / детсад)."
+"Tugmani bosgach, davr, filial va bo‘limni (maktab / bog‘cha) tanlaysiz.": "После нажатия выберите период, филиал и отделение (школа / детсад).",
+"Format": "Формат",
+"Qisqa": "Краткий"
 };
