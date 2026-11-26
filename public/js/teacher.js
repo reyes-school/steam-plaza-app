@@ -37,7 +37,7 @@ VIEWS["teacher:today"] = {
       ${tile({ icon: "star", label: "Ota-onalar bahosi", value: avg ? fmtAvg(avg) : "—", tone: "yellow", route: "reviews" })}</div>`;
     const abs = (data("/absences?from=" + d + "&to=" + d) || []);
     const absCard = abs.length ? `<button type="button" class="doc-row" style="border:0;background:var(--info-soft);color:var(--info);text-align:left" data-a="go" data-r="absences">${ic("bell", 18)}<span class="grow small"><b>Bugun kelmaydi (ota-ona xabar bergan):</b> ${abs.map((a) => esc(`${a.last_name} ${a.first_name} (${a.class_name || ""})`)).join(", ")}</span>${ic("chevron", 16)}</button>` : "";
-    return greeting(user().name) + tiles + absCard + banner + todayBody();
+    return greeting(user().name) + kgToday() + tiles + absCard + banner + todayBody();
   },
 };
 ACTIONS["t-cele"] = () => { const tr = data("/ratings/teachers?month=" + curMonth()); const me = tr?.rows?.find((x) => x.id === user().id); if (me) { openModal({ type: "teacher-celebrate", extra: JSON.stringify(me) }); confetti(); } };
@@ -49,6 +49,13 @@ MODALS["teacher-celebrate"] = (m) => {
     <span class="small muted">${fmtAvg(me.score)} ball · ${me.stars != null ? fmtAvg(me.stars) + " ★ (" + me.votes + " baho)" : ""} · ${me.open_lessons} ochiq dars</span>
     <button type="button" class="btn" data-a="close-modal">Rahmat!</button></div>`;
 };
+/** Tarbiyachi: own kindergarten groups with today's attendance at the top of "Bugun". */
+function kgToday() {
+  if (!leadsKg()) return "";
+  const gs = data("/kg/groups");
+  if (!gs?.length) return "";
+  return `<section class="card">${cardHead("Bog‘cha guruhlarim", linkTo("Davomat →", "kg"))}<div class="list">${gs.map((g) => `<button type="button" class="row" style="border:0;background:transparent;width:100%;text-align:left" data-a="kg-open" data-v="${g.id}"><span class="avatar" style="background:var(--gold-soft);color:var(--gold-ink)">${ic("baby", 18)}</span><div class="col grow"><b>${esc(g.name)}</b><span class="small muted">${g.size} ta bola · bugun ${g.present_today} ta keldi</span></div>${g.present_today ? "" : badge("Davomat belgilanmagan", "orange")}${ic("chevron", 16)}</button>`).join("")}</div></section>`;
+}
 function todayBody() {
   {
     const d = today(), path = `/lessons?from=${d}&to=${d}`;
@@ -206,8 +213,10 @@ VIEWS["teacher:classes"] = {
   },
 };
 VIEWS["teacher:class"] = {
-  title: () => { const c = S.me.classes.find((x) => x.id === Number(location.hash.split("-").pop())); return c ? `${c.name} sinf` : "Sinf"; }, back: true, nav: "classes",
+  title: () => { const c = S.me.classes.find((x) => x.id === Number(location.hash.split("-").pop())); return c ? (c.section === "kindergarten" ? c.name : `${c.name} sinf`) : "Sinf"; }, back: true, nav: "classes",
   render(id) {
+    const cls = S.me.classes.find((x) => x.id === Number(id));
+    if (cls?.section === "kindergarten") return kgGroupPage(cls);
     const per = S.ui.cPer || "month";
     const path = `/ratings/students?period=${per}&class_id=${id}`;
     const res = data(path);
@@ -217,6 +226,18 @@ VIEWS["teacher:class"] = {
       <div class="col" style="gap:4px">${res.rows.map((x) => `<button type="button" class="rank-row ${x.rank === 1 ? "top1" : ""}" style="width:100%;text-align:left;background-color:transparent" data-a="go" data-r="student-${x.id}">${rankMark(x.rank)}${ava(x, 40)}<div class="col grow"><b class="small">${esc(sName(x))}</b><span class="xs muted">${x.n} ta baho${x.achievements ? ` · ${x.achievements} ta yutuq` : ""}</span></div><b style="color:${avgColor(x.avg)}">${fmtAvg(x.avg)}</b>${ic("chevron", 16)}</button>`).join("") || empty("O‘quvchilar yo‘q")}</div></section>`;
   },
 };
+
+/** Kindergarten group: the children (tap → their page) with today's attendance; marking is in "Bog‘cha davomati". */
+function kgGroupPage(cls) {
+  const path = `/kg/attendance?class_id=${cls.id}&date=${today()}`;
+  const A = can("kg") ? data(path) : null;
+  const list = A?.students || data(`/students?class_id=${cls.id}`);
+  if (list === undefined) return pending(A === undefined ? path : `/students?class_id=${cls.id}`);
+  const came = list.filter((s) => s.present === true).length;
+  return `<section class="card"><div class="row wrap between"><span class="small muted">${list.length} ta bola${A ? ` · bugun ${came} ta keldi` : ""}</span>${can("kg") ? `<button type="button" class="btn sm" data-a="kg-open" data-v="${cls.id}">${ic("calcheck", 15)} Bugungi davomat</button>` : ""}</div>
+    <div class="list">${list.map((s) => `<button type="button" class="row" style="border:0;background:transparent;width:100%;text-align:left" data-a="go" data-r="student-${s.id}">${ava(s, 40)}<div class="col grow"><b class="small">${esc(sName(s))}</b>${s.excused ? `<span class="xs" style="color:var(--info)">${ic("bell", 11)} Ota-ona xabar bergan: ${esc(s.excused).slice(0, 40)}</span>` : ""}</div>${s.present === true ? badge("Keldi", "green") : s.present === false ? badge("Kelmadi", "red") : ""}${ic("chevron", 16)}</button>`).join("") || empty("Guruhda bolalar yo‘q")}</div></section>`;
+}
+ACTIONS["kg-open"] = (el) => { S.ui.kgG = el.dataset.v; S.ui.kgDate = today(); S.ui.kgTab = "day"; go("kg"); };
 
 /* ================= open lessons ================= */
 VIEWS["teacher:openlessons"] = {
