@@ -1378,5 +1378,14 @@ export const RU = {
 "Shartnoma o‘qilmoqda…": "Договор считывается…",
 "Avans, % oylikdan": "Аванс, % от оклада",
 "Avans kuni (oyning)": "День аванса (числа)",
-"Raschot kuni (keyingi oyning)": "День расчёта (следующего месяца)"
+"Raschot kuni (keyingi oyning)": "День расчёта (следующего месяца)",
+"Qaysi hisobotni olishni tanlang": "Выберите, какой отчёт скачать",
+"Barcha filiallar (umumiy)": "Все филиалы (общий)",
+"Maktab va bog‘cha (umumiy)": "Школа и детсад (общий)",
+"Faqat maktab": "Только школа",
+"Faqat bog‘cha": "Только детсад",
+"Yuklab olish": "Скачать",
+"Tayyorlanmoqda…": "Готовится…",
+"Davr": "Период",
+"Tugmani bosgach, davr, filial va bo‘limni (maktab / bog‘cha) tanlaysiz.": "После нажатия выберите период, филиал и отделение (школа / детсад)."
 };
